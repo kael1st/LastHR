@@ -177,6 +177,11 @@ namespace FarmingSystem
             }
             if (TimeManager.Instance != null)
                 TimeManager.Instance.OnTimeChanged -= OnTimeChanged;
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         // ─────────────────────────────────────────────────────────────────────────

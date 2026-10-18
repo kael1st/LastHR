@@ -59,6 +59,14 @@ namespace FarmingSystem
             InitializeSlots();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Start()
         {
             GiveDefaultStartingItems();

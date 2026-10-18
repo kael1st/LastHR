@@ -42,7 +42,8 @@ namespace FarmingSystem
         private void Update()
         {
             if ((InventoryUI.Instance != null && InventoryUI.Instance.IsInventoryOpen) ||
-                (VendorUI.Instance != null && VendorUI.Instance.IsOpen))
+                (VendorUI.Instance != null && VendorUI.Instance.IsOpen) ||
+                (QuotaManager.Instance != null && QuotaManager.Instance.IsGameOver))
             {
                 if (currentTargetPlot != null)
                 {

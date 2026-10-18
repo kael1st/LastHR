@@ -39,6 +39,14 @@ namespace FarmingSystem
             currentCoins = Math.Max(0, startingCoins);
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Start()
         {
             OnCoinsChanged?.Invoke(currentCoins);

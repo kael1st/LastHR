@@ -43,5 +43,12 @@ namespace FarmingSystem
         public int day;
         public string season;
         public long coins;
+
+        // ────────── Quota & Deadline System ──────────
+        public int quotaIndex = 1;
+        public long quotaProgress = 0;
+        public long quotaTarget = 200;
+        public int quotaDeadlineDay = 3;
+        public bool quotaFulfilled = false;
     }
 }

@@ -298,6 +298,11 @@ namespace FarmingSystem
                 MerchantShopManager.Instance.OnStockRestocked -= OnShopRestocked;
                 MerchantShopManager.Instance.OnOfferPurchased -= OnShopOfferPurchased;
             }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         public void OpenVendor()

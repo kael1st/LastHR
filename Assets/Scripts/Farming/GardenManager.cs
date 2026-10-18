@@ -47,6 +47,14 @@ namespace FarmingSystem
             AutoPopulateDatabases();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void RegisterPlot(GardenPlot plot)
         {
             if (plot != null && !registeredPlots.Contains(plot))
@@ -202,6 +210,11 @@ namespace FarmingSystem
                 });
             }
 
+            // Quota System
+            var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
+            if (qm != null)
+                qm.CaptureSnapshot(snap);
+
             return snap;
         }
 
@@ -212,6 +225,11 @@ namespace FarmingSystem
             season     = snap.season;
             if (CurrencyManager.Instance != null)
                 CurrencyManager.Instance.SetCoins(snap.coins);
+
+            // Restore quota state
+            var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
+            if (qm != null)
+                qm.RestoreFromSnapshot(snap);
 
             // Restore inventory
             if (PlayerInventory.Instance != null && snap.inventorySlots != null)

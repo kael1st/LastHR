@@ -121,6 +121,12 @@ namespace FarmingSystem
                     CurrencyManager.Instance.AddCoins(totalPayout);
                 }
 
+                // 8. Register sale progress towards quota
+                if (QuotaManager.Instance != null)
+                {
+                    QuotaManager.Instance.RegisterSale(item, quantity, totalPayout);
+                }
+
                 return new TransactionResult
                 {
                     Success = true,

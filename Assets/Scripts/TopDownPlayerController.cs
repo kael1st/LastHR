@@ -112,9 +112,10 @@ public class TopDownPlayerController : MonoBehaviour
 
     private void GatherInput()
     {
-        // Stop movement while inventory UI or vendor UI is open
+        // Stop movement while inventory UI, vendor UI is open, or during Game Over
         if ((FarmingSystem.InventoryUI.Instance != null && FarmingSystem.InventoryUI.Instance.IsInventoryOpen) ||
-            (FarmingSystem.VendorUI.Instance != null && FarmingSystem.VendorUI.Instance.IsOpen))
+            (FarmingSystem.VendorUI.Instance != null && FarmingSystem.VendorUI.Instance.IsOpen) ||
+            (FarmingSystem.QuotaManager.Instance != null && FarmingSystem.QuotaManager.Instance.IsGameOver))
         {
             currentInput = Vector2.zero;
             isSprinting = false;

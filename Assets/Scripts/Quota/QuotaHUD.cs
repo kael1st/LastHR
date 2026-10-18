@@ -1,0 +1,297 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FarmingSystem
+{
+    /// <summary>
+    /// Master HUD controller for displaying active quota targets, progress bar,
+    /// deadline countdown, and early advancement button.
+    /// Can automatically build or attach to the scene canvas if not manually assigned in inspector.
+    /// </summary>
+    public class QuotaHUD : MonoBehaviour
+    {
+        public static QuotaHUD Instance { get; private set; }
+
+        [Header("UI References")]
+        [SerializeField] private GameObject hudRoot;
+        [SerializeField] private Text quotaTitleText;
+        [SerializeField] private Text progressText;
+        [SerializeField] private Image progressBarFill;
+        [SerializeField] private Text deadlineText;
+        [SerializeField] private Text statusBadgeText;
+        [SerializeField] private Button advanceEarlyButton;
+        [SerializeField] private Text advanceEarlyButtonText;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            if (hudRoot == null)
+            {
+                BuildHUD();
+            }
+
+            if (QuotaManager.Instance != null)
+            {
+                QuotaManager.Instance.OnQuotaUpdated  += UpdateDisplay;
+                QuotaManager.Instance.OnQuotaMet      += OnQuotaMet;
+                QuotaManager.Instance.OnQuotaAdvanced += OnQuotaAdvanced;
+
+                UpdateDisplay(
+                    QuotaManager.Instance.CurrentQuotaIndex,
+                    QuotaManager.Instance.CurrentQuotaProgress,
+                    QuotaManager.Instance.CurrentQuotaTarget,
+                    QuotaManager.Instance.DaysRemaining
+                );
+            }
+
+            if (advanceEarlyButton != null)
+            {
+                advanceEarlyButton.onClick.AddListener(OnAdvanceEarlyClicked);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (QuotaManager.Instance != null)
+            {
+                QuotaManager.Instance.OnQuotaUpdated  -= UpdateDisplay;
+                QuotaManager.Instance.OnQuotaMet      -= OnQuotaMet;
+                QuotaManager.Instance.OnQuotaAdvanced -= OnQuotaAdvanced;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        public void UpdateDisplay(int quotaIndex, long currentProgress, long targetAmount, int daysRemaining)
+        {
+            if (quotaTitleText != null)
+            {
+                quotaTitleText.text = $"QUOTA #{quotaIndex}";
+            }
+
+            float ratio = targetAmount > 0 ? Mathf.Clamp01((float)currentProgress / targetAmount) : 0f;
+            if (progressBarFill != null)
+            {
+                progressBarFill.fillAmount = ratio;
+                progressBarFill.color = ratio >= 1f
+                    ? new Color(0.2f, 0.85f, 0.35f)   // Green when met
+                    : new Color(0.95f, 0.75f, 0.2f);   // Amber while progressing
+            }
+
+            if (progressText != null)
+            {
+                progressText.text = $"{currentProgress:N0} / {targetAmount:N0} G ({Mathf.FloorToInt(ratio * 100f)}%)";
+            }
+
+            bool isMet = currentProgress >= targetAmount;
+
+            if (statusBadgeText != null)
+            {
+                statusBadgeText.text = isMet
+                    ? "<color=#55FF55><b>[MET]</b></color>"
+                    : "<color=#FFAA44><b>[PENDING]</b></color>";
+            }
+
+            if (deadlineText != null)
+            {
+                if (daysRemaining <= 1)
+                {
+                    deadlineText.text = "<color=#FF5555><b>⚠ FINAL DAY!</b></color>";
+                }
+                else
+                {
+                    deadlineText.text = $"⏱ <b>{daysRemaining} Days Left</b>";
+                }
+            }
+
+            if (advanceEarlyButton != null)
+            {
+                advanceEarlyButton.gameObject.SetActive(isMet);
+            }
+        }
+
+        private void OnQuotaMet(int quotaIndex)
+        {
+            if (advanceEarlyButton != null)
+            {
+                advanceEarlyButton.gameObject.SetActive(true);
+            }
+        }
+
+        private void OnQuotaAdvanced(int newQuotaIndex, long newTarget, int newDeadlineDays)
+        {
+            if (advanceEarlyButton != null)
+            {
+                advanceEarlyButton.gameObject.SetActive(false);
+            }
+        }
+
+        private void OnAdvanceEarlyClicked()
+        {
+            if (QuotaManager.Instance != null && QuotaManager.Instance.IsQuotaMet)
+            {
+                QuotaManager.Instance.AdvanceToNextQuota();
+            }
+        }
+
+        public void BuildHUD()
+        {
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) canvas = FindObjectOfType<Canvas>();
+            if (canvas == null) return;
+
+            Transform existing = canvas.transform.Find("QuotaHUDPanel");
+            if (existing != null) Destroy(existing.gameObject);
+
+            Font defaultFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (defaultFont == null) defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            // Root panel (anchored directly below CoinHUD, top right)
+            hudRoot = new GameObject("QuotaHUDPanel");
+            hudRoot.transform.SetParent(canvas.transform, false);
+            var rRT = hudRoot.AddComponent<RectTransform>();
+            rRT.anchorMin = new Vector2(1f, 1f);
+            rRT.anchorMax = new Vector2(1f, 1f);
+            rRT.pivot = new Vector2(1f, 1f);
+            rRT.anchoredPosition = new Vector2(-25f, -160f);
+            rRT.sizeDelta = new Vector2(230f, 96f);
+
+            var bgImg = hudRoot.AddComponent<Image>();
+            bgImg.color = new Color(0.08f, 0.09f, 0.12f, 0.92f);
+
+            var outline = hudRoot.AddComponent<Outline>();
+            outline.effectColor = new Color(0.25f, 0.28f, 0.35f, 0.8f);
+            outline.effectDistance = new Vector2(1f, -1f);
+
+            // Title & Status Row
+            var titleGO = new GameObject("TitleText");
+            titleGO.transform.SetParent(hudRoot.transform, false);
+            var tRT = titleGO.AddComponent<RectTransform>();
+            tRT.anchorMin = new Vector2(0f, 1f);
+            tRT.anchorMax = new Vector2(0.6f, 1f);
+            tRT.pivot = new Vector2(0f, 1f);
+            tRT.anchoredPosition = new Vector2(10f, -8f);
+            tRT.sizeDelta = new Vector2(0f, 20f);
+            quotaTitleText = titleGO.AddComponent<Text>();
+            quotaTitleText.font = defaultFont;
+            quotaTitleText.fontSize = 13;
+            quotaTitleText.fontStyle = FontStyle.Bold;
+            quotaTitleText.color = new Color(1.0f, 0.88f, 0.4f);
+            quotaTitleText.text = "QUOTA #1";
+
+            var badgeGO = new GameObject("StatusBadge");
+            badgeGO.transform.SetParent(hudRoot.transform, false);
+            var bRT = badgeGO.AddComponent<RectTransform>();
+            bRT.anchorMin = new Vector2(0.6f, 1f);
+            bRT.anchorMax = new Vector2(1f, 1f);
+            bRT.pivot = new Vector2(1f, 1f);
+            bRT.anchoredPosition = new Vector2(-10f, -8f);
+            bRT.sizeDelta = new Vector2(0f, 20f);
+            statusBadgeText = badgeGO.AddComponent<Text>();
+            statusBadgeText.font = defaultFont;
+            statusBadgeText.fontSize = 11;
+            statusBadgeText.alignment = TextAnchor.MiddleRight;
+            statusBadgeText.supportRichText = true;
+            statusBadgeText.text = "<color=#FFAA44><b>[PENDING]</b></color>";
+
+            // Progress Bar Background
+            var barBgGO = new GameObject("ProgressBarBg");
+            barBgGO.transform.SetParent(hudRoot.transform, false);
+            var bbgRT = barBgGO.AddComponent<RectTransform>();
+            bbgRT.anchorMin = new Vector2(0f, 1f);
+            bbgRT.anchorMax = new Vector2(1f, 1f);
+            bbgRT.pivot = new Vector2(0.5f, 1f);
+            bbgRT.anchoredPosition = new Vector2(0f, -32f);
+            bbgRT.sizeDelta = new Vector2(-20f, 14f);
+            var bbgImg = barBgGO.AddComponent<Image>();
+            bbgImg.color = new Color(0.18f, 0.20f, 0.25f, 1f);
+
+            // Progress Bar Fill
+            var fillGO = new GameObject("ProgressBarFill");
+            fillGO.transform.SetParent(barBgGO.transform, false);
+            var fillRT = fillGO.AddComponent<RectTransform>();
+            fillRT.anchorMin = Vector2.zero;
+            fillRT.anchorMax = Vector2.one;
+            fillRT.offsetMin = fillRT.offsetMax = Vector2.zero;
+            progressBarFill = fillGO.AddComponent<Image>();
+            progressBarFill.type = Image.Type.Filled;
+            progressBarFill.fillMethod = Image.FillMethod.Horizontal;
+            progressBarFill.fillOrigin = 0;
+            progressBarFill.fillAmount = 0.5f;
+            progressBarFill.color = new Color(0.95f, 0.75f, 0.2f);
+
+            // Progress Text (numbers)
+            var pTxtGO = new GameObject("ProgressText");
+            pTxtGO.transform.SetParent(hudRoot.transform, false);
+            var ptRT = pTxtGO.AddComponent<RectTransform>();
+            ptRT.anchorMin = new Vector2(0f, 1f);
+            ptRT.anchorMax = new Vector2(1f, 1f);
+            ptRT.pivot = new Vector2(0.5f, 1f);
+            ptRT.anchoredPosition = new Vector2(0f, -48f);
+            ptRT.sizeDelta = new Vector2(-20f, 18f);
+            progressText = pTxtGO.AddComponent<Text>();
+            progressText.font = defaultFont;
+            progressText.fontSize = 11;
+            progressText.alignment = TextAnchor.MiddleCenter;
+            progressText.color = new Color(0.9f, 0.92f, 0.95f);
+            progressText.text = "0 / 200 G (0%)";
+
+            // Deadline Countdown Text
+            var dTxtGO = new GameObject("DeadlineText");
+            dTxtGO.transform.SetParent(hudRoot.transform, false);
+            var dtRT = dTxtGO.AddComponent<RectTransform>();
+            dtRT.anchorMin = new Vector2(0f, 0f);
+            dtRT.anchorMax = new Vector2(0.6f, 0f);
+            dtRT.pivot = new Vector2(0f, 0f);
+            dtRT.anchoredPosition = new Vector2(10f, 8f);
+            dtRT.sizeDelta = new Vector2(0f, 22f);
+            deadlineText = dTxtGO.AddComponent<Text>();
+            deadlineText.font = defaultFont;
+            deadlineText.fontSize = 11;
+            deadlineText.alignment = TextAnchor.MiddleLeft;
+            deadlineText.supportRichText = true;
+            deadlineText.color = new Color(0.85f, 0.85f, 0.88f);
+            deadlineText.text = "⏱ <b>3 Days Left</b>";
+
+            // Early Advance Button (shown when quota is met)
+            var advBtnGO = new GameObject("AdvanceEarlyButton");
+            advBtnGO.transform.SetParent(hudRoot.transform, false);
+            var aRT = advBtnGO.AddComponent<RectTransform>();
+            aRT.anchorMin = new Vector2(0.58f, 0f);
+            aRT.anchorMax = new Vector2(1f, 0f);
+            aRT.pivot = new Vector2(1f, 0f);
+            aRT.anchoredPosition = new Vector2(-10f, 6f);
+            aRT.sizeDelta = new Vector2(0f, 24f);
+            var aImg = advBtnGO.AddComponent<Image>();
+            aImg.color = new Color(0.2f, 0.6f, 0.3f);
+            advanceEarlyButton = advBtnGO.AddComponent<Button>();
+
+            var abTxtGO = new GameObject("Text");
+            abTxtGO.transform.SetParent(advBtnGO.transform, false);
+            var abtRT = abTxtGO.AddComponent<RectTransform>();
+            abtRT.anchorMin = Vector2.zero; abtRT.anchorMax = Vector2.one;
+            abtRT.offsetMin = abtRT.offsetMax = Vector2.zero;
+            advanceEarlyButtonText = abTxtGO.AddComponent<Text>();
+            advanceEarlyButtonText.font = defaultFont;
+            advanceEarlyButtonText.fontSize = 10;
+            advanceEarlyButtonText.fontStyle = FontStyle.Bold;
+            advanceEarlyButtonText.alignment = TextAnchor.MiddleCenter;
+            advanceEarlyButtonText.color = Color.white;
+            advanceEarlyButtonText.text = "DELIVER ★";
+
+            advBtnGO.SetActive(false);
+        }
+    }
+}
