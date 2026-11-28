@@ -671,7 +671,7 @@ namespace FarmingSystem
         private IEnumerator NotificationRoutine(string message, bool isSuccess)
         {
             notificationText.text  = message;
-            notificationText.color = isSuccess ? new Color(1f, 0.95f, 0.6f) : new Color(1f, 0.6f, 0.6f);
+            notificationText.color = isSuccess ? UITheme.HarvestGoldLight : UITheme.DangerSoft;
             notificationPanel.SetActive(true);
 
             yield return new WaitForSeconds(notificationDuration);

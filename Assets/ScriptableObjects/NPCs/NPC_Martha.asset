@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e98ec6310270ce4ebc98697e8a5c9a2, type: 3}
+  m_Name: NPC_Martha
+  m_EditorClassIdentifier: 
+  npcName: Baker Martha
+  occupation: Village Baker
+  personality: Jolly, gossipy, and always smells like warm bread.
+  accentColor: {r: 0.84, g: 0.58, b: 0.26, a: 1}
+  firstMeetingLines:
+  - Oh, a fresh face in Willowbrook! I'm Martha. Once your farm is booming, I'll
+    be cheering you on from the square!
+  dialogueEntries:
+  - category: 0
+    lines:
+    - Nothing brings neighbors together like fresh harvest soup and crusty rye loaves.
+  - category: 3
+    lines:
+    - Did you see The Merchant's stall in the square? He never takes off that cloak,
+      and he pays top gold for Starfruit and Golden Melons!
+  - category: 2
+    lines:
+    - Every autumn, we used to hang harvest gold ribbons on the Notice Board. Maybe
+      if your farm prospers, we'll bring that tradition back.
+  opensGeneralStore: 0
+  shopButtonLabel: Browse General Store

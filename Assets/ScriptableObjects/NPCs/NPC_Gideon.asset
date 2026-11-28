@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e98ec6310270ce4ebc98697e8a5c9a2, type: 3}
+  m_Name: NPC_Gideon
+  m_EditorClassIdentifier: 
+  npcName: Carpenter Gideon
+  occupation: Village Carpenter
+  personality: Gruff on the outside, proud of honest woodwork.
+  accentColor: {r: 0.68, g: 0.38, b: 0.22, a: 1}
+  firstMeetingLines:
+  - Hey there. Name's Gideon. I patched up the roof on your cottage and mended the
+    fence around your field last week.
+  - "It's plain and sturdy \u2014 a good place to rest your head and stash spare
+    supplies in your chest."
+  dialogueEntries:
+  - category: 0
+    lines:
+    - "Good oak takes patience. Same goes for a farm \u2014 don't rush it, just keep
+      your tools sharp."
+  - category: 1
+    lines:
+    - Your cottage has a sturdy Storage Chest inside if your bag gets crowded, and
+      a warm bed when night falls.
+  - category: 2
+    lines:
+    - Every fence post and shop sign in Willowbrook came out of this workshop. When
+      the village thrives, the timber shines.
+  - category: 3
+    lines:
+    - Heard the Syndicate inspector grumbling about raising quotas next season. Best
+      build up a healthy reserve of gold early!
+  opensGeneralStore: 0
+  shopButtonLabel: Browse General Store

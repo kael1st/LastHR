@@ -366,10 +366,10 @@ namespace FarmingSystem
 
         private void UpdateTabVisuals()
         {
-            Color activeColor = new Color(0.28f, 0.42f, 0.65f, 1f);
-            Color inactiveColor = new Color(0.12f, 0.14f, 0.18f, 0.9f);
-            Color textActive = new Color(1.0f, 0.92f, 0.55f);
-            Color textInactive = new Color(0.7f, 0.72f, 0.78f);
+            Color activeColor = UITheme.ForestGreen;
+            Color inactiveColor = UITheme.WoodInset;
+            Color textActive = UITheme.HarvestGoldLight;
+            Color textInactive = UITheme.ParchmentBeige;
 
             if (buyTabBg != null)
                 buyTabBg.color = currentMode == VendorMode.Buy ? activeColor : inactiveColor;
@@ -819,7 +819,7 @@ namespace FarmingSystem
         private IEnumerator FeedbackRoutine(string message, bool isSuccess)
         {
             feedbackText.text = message;
-            feedbackText.color = isSuccess ? new Color(0.35f, 0.95f, 0.45f) : new Color(1.0f, 0.4f, 0.4f);
+            feedbackText.color = isSuccess ? UITheme.ForestGreenBright : UITheme.DangerSoft;
 
             yield return new WaitForSeconds(feedbackDuration);
 

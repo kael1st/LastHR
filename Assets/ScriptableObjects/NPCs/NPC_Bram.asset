@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e98ec6310270ce4ebc98697e8a5c9a2, type: 3}
+  m_Name: NPC_Bram
+  m_EditorClassIdentifier: 
+  npcName: Old Farmer Bram
+  occupation: Retired Village Farmer
+  personality: Warm, weathered, and endlessly patient with newcomers.
+  accentColor: {r: 0.32, g: 0.58, b: 0.36, a: 1}
+  firstMeetingLines:
+  - Well now, you must be the newcomer moving into the old homestead! Welcome to
+    Willowbrook.
+  - Your soil's been sitting untouched for seasons, so it'll take some elbow grease
+    before anything sprouts.
+  - If you need seeds to get started, head east into the Village Square and visit
+    Clara's General Store. She'll set you right.
+  dialogueEntries:
+  - category: 1
+    lines:
+    - 'Working the land is simple once you get the rhythm: use your Hoe to till the
+      dry earth, sow your seeds, and water them every single day.'
+    - Crops won't grow overnight if you forget to water them! And when evening rolls
+      around after 7:00 PM, head back to your cottage bed to rest.
+  - category: 0
+    lines:
+    - My knees tell me when rain's coming better than any almanac. Today feels crisp
+      and good for root crops.
+    - Used to tend twenty plots myself before my back gave out. Seeing smoke from
+      your cottage chimney again warms my heart.
+  - category: 2
+    lines:
+    - Willowbrook used to be a bustling crossroads before the Agricultural Syndicate
+      started demanding steep tribute quotas from every borderland farm.
+  - category: 4
+    lines:
+    - "Turnips grow fast and steady \u2014 perfect for your first harvest. Once you've
+      got extra coin, talk to The Merchant in the square for rarer seeds!"
+  opensGeneralStore: 0
+  shopButtonLabel: Browse General Store

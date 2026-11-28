@@ -181,6 +181,14 @@ namespace FarmingSystem
             Transform existingPanel = canvas.transform.Find("TimeTestingPanel");
             if (existingPanel != null) Destroy(existingPanel.gameObject);
 
+            Sprite spBtnChunky = UITheme.LoadRuntimeSprite("ui_button_chunky");
+            Sprite spPanelWood = UITheme.LoadRuntimeSprite("ui_panel_wood");
+            Sprite spHeaderWood = UITheme.LoadRuntimeSprite("ui_header_wood");
+            Sprite spPill = UITheme.LoadRuntimeSprite("ui_pill");
+            Sprite spBarFill = UITheme.LoadRuntimeSprite("ui_bar_fill");
+            Sprite spSliderKnob = UITheme.LoadRuntimeSprite("ui_slider_knob");
+            Sprite spPanelInset = UITheme.LoadRuntimeSprite("ui_panel_inset");
+
             // 1. Toggle Button (top center, completely clear of DayHUD and ControlsGuide)
             var toggleGO = new GameObject("TimeTestToggleBtn");
             toggleGO.transform.SetParent(canvas.transform, false);
@@ -189,24 +197,27 @@ namespace FarmingSystem
             toggleRT.anchorMax = new Vector2(0.5f, 1f);
             toggleRT.pivot     = new Vector2(0.5f, 1f);
             toggleRT.anchoredPosition = new Vector2(0, -10);
-            toggleRT.sizeDelta        = new Vector2(170, 32);
+            toggleRT.sizeDelta        = new Vector2(174, 34);
             var toggleImg = toggleGO.AddComponent<Image>();
-            toggleImg.color = new Color(0.18f, 0.22f, 0.35f, 0.95f);
+            UITheme.ApplySlicedSprite(toggleImg, spBtnChunky, UITheme.WoodMedium);
             toggleVisibilityButton = toggleGO.AddComponent<Button>();
+            toggleVisibilityButton.targetGraphic = toggleImg;
+            UITheme.ConfigureButtonTransitions(toggleVisibilityButton, UITheme.WoodMedium);
             toggleVisibilityButton.onClick.AddListener(ToggleVisibility);
 
             var toggleTxtGO = new GameObject("Text");
             toggleTxtGO.transform.SetParent(toggleGO.transform, false);
             var toggleTxtRT = toggleTxtGO.AddComponent<RectTransform>();
             toggleTxtRT.anchorMin = Vector2.zero; toggleTxtRT.anchorMax = Vector2.one;
-            toggleTxtRT.offsetMin = toggleTxtRT.offsetMax = Vector2.zero;
+            toggleTxtRT.offsetMin = new Vector2(2f, 2f); toggleTxtRT.offsetMax = new Vector2(-2f, 0f);
             var toggleTxt = toggleTxtGO.AddComponent<Text>();
             toggleTxt.text = "⏱ TIME TESTER";
             toggleTxt.fontSize = 13;
             toggleTxt.fontStyle = FontStyle.Bold;
             toggleTxt.alignment = TextAnchor.MiddleCenter;
-            toggleTxt.color = new Color(1f, 0.9f, 0.45f);
+            toggleTxt.color = UITheme.HarvestGoldLight;
             AssignFont(toggleTxt);
+            UITheme.AddTextShadow(toggleTxtGO, 1f, -1f, 0.85f);
 
             // 2. Main Panel Window (Draggable)
             panelRoot = new GameObject("TimeTestingPanel");
@@ -216,9 +227,9 @@ namespace FarmingSystem
             pRT.anchorMax = new Vector2(0.5f, 0.5f);
             pRT.pivot     = new Vector2(0.5f, 0.5f);
             pRT.anchoredPosition = new Vector2(260, 70); // Placed safely in upper right, away from all default HUD
-            pRT.sizeDelta        = new Vector2(340, 290);
+            pRT.sizeDelta        = new Vector2(346, 298);
             var pImg = panelRoot.AddComponent<Image>();
-            pImg.color = new Color(0.08f, 0.1f, 0.15f, 0.96f);
+            UITheme.ApplySlicedSprite(pImg, spPanelWood, Color.white);
             pImg.raycastTarget = true;
 
             // Make entire panel draggable from background
@@ -231,10 +242,10 @@ namespace FarmingSystem
             var hRT = headGO.AddComponent<RectTransform>();
             hRT.anchorMin = new Vector2(0, 1); hRT.anchorMax = new Vector2(1, 1);
             hRT.pivot = new Vector2(0.5f, 1);
-            hRT.anchoredPosition = new Vector2(0, 0);
-            hRT.sizeDelta = new Vector2(0, 32);
+            hRT.anchoredPosition = new Vector2(0, -6);
+            hRT.sizeDelta = new Vector2(-12, 34);
             var hImg = headGO.AddComponent<Image>();
-            hImg.color = new Color(0.15f, 0.2f, 0.3f, 1f);
+            UITheme.ApplySlicedSprite(hImg, spHeaderWood, Color.white);
             hImg.raycastTarget = true;
 
             var headDrag = headGO.AddComponent<UIDraggablePanel>();
@@ -476,20 +487,23 @@ namespace FarmingSystem
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = size;
             var img = btnGO.AddComponent<Image>();
-            img.color = color;
+            UITheme.ApplySlicedSprite(img, UITheme.LoadRuntimeSprite("ui_button_chunky"), color);
             var btn = btnGO.AddComponent<Button>();
+            btn.targetGraphic = img;
+            UITheme.ConfigureButtonTransitions(btn, color);
             btn.onClick.AddListener(onClick);
 
             var txtGO = new GameObject("Text");
             txtGO.transform.SetParent(btnGO.transform, false);
             var txtRT = txtGO.AddComponent<RectTransform>();
             txtRT.anchorMin = Vector2.zero; txtRT.anchorMax = Vector2.one;
-            txtRT.offsetMin = txtRT.offsetMax = Vector2.zero;
+            txtRT.offsetMin = new Vector2(2f, 2f); txtRT.offsetMax = new Vector2(-2f, 0f);
             var txt = txtGO.AddComponent<Text>();
             txt.text = label;
             txt.fontSize = 11;
+            txt.fontStyle = FontStyle.Bold;
             txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = Color.white;
+            txt.color = UITheme.ParchmentCream;
             AssignFont(txt);
             return btn;
         }

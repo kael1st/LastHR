@@ -140,8 +140,11 @@ namespace FarmingSystem
             Transform existing = canvas.transform.Find("QuotaFailurePanel");
             if (existing != null) Destroy(existing.gameObject);
 
-            Font defaultFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (defaultFont == null) defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font defaultFont = UITheme.GetDefaultFont();
+            Sprite spPanelWood = UITheme.LoadRuntimeSprite("ui_panel_wood");
+            Sprite spHeaderDanger = UITheme.LoadRuntimeSprite("ui_header_danger");
+            Sprite spPanelInset = UITheme.LoadRuntimeSprite("ui_panel_inset");
+            Sprite spBtnChunky = UITheme.LoadRuntimeSprite("ui_button_chunky");
 
             // Full-screen backdrop
             failurePanelRoot = new GameObject("QuotaFailurePanel");
@@ -152,7 +155,7 @@ namespace FarmingSystem
             rootRT.offsetMin = rootRT.offsetMax = Vector2.zero;
 
             var bgImg = failurePanelRoot.AddComponent<Image>();
-            bgImg.color = new Color(0.04f, 0.04f, 0.06f, 0.94f);
+            bgImg.color = new Color(0.08f, 0.04f, 0.03f, 0.90f);
 
             // Centered Modal Window
             var modalGO = new GameObject("FailureModal");
@@ -161,14 +164,10 @@ namespace FarmingSystem
             mRT.anchorMin = new Vector2(0.5f, 0.5f);
             mRT.anchorMax = new Vector2(0.5f, 0.5f);
             mRT.pivot = new Vector2(0.5f, 0.5f);
-            mRT.sizeDelta = new Vector2(560f, 480f);
+            mRT.sizeDelta = new Vector2(580f, 495f);
 
             var mImg = modalGO.AddComponent<Image>();
-            mImg.color = new Color(0.10f, 0.10f, 0.13f, 0.98f);
-
-            var outline = modalGO.AddComponent<Outline>();
-            outline.effectColor = new Color(0.6f, 0.15f, 0.15f, 1f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            UITheme.ApplySlicedSprite(mImg, spPanelWood, Color.white);
 
             // Header Banner
             var headerGO = new GameObject("Header");
@@ -177,10 +176,10 @@ namespace FarmingSystem
             hRT.anchorMin = new Vector2(0f, 1f);
             hRT.anchorMax = new Vector2(1f, 1f);
             hRT.pivot = new Vector2(0.5f, 1f);
-            hRT.anchoredPosition = new Vector2(0f, 0f);
-            hRT.sizeDelta = new Vector2(0f, 54f);
+            hRT.anchoredPosition = new Vector2(0f, -8f);
+            hRT.sizeDelta = new Vector2(-16f, 54f);
             var hImg = headerGO.AddComponent<Image>();
-            hImg.color = new Color(0.35f, 0.10f, 0.10f, 1f);
+            UITheme.ApplySlicedSprite(hImg, spHeaderDanger, Color.white);
 
             // Title
             var titleGO = new GameObject("TitleText");
@@ -190,11 +189,12 @@ namespace FarmingSystem
             tRT.offsetMin = tRT.offsetMax = Vector2.zero;
             failureTitleText = titleGO.AddComponent<Text>();
             failureTitleText.font = defaultFont;
-            failureTitleText.fontSize = 22;
+            failureTitleText.fontSize = 21;
             failureTitleText.fontStyle = FontStyle.Bold;
             failureTitleText.alignment = TextAnchor.MiddleCenter;
-            failureTitleText.color = new Color(1.0f, 0.9f, 0.85f);
+            failureTitleText.color = UITheme.ParchmentCream;
             failureTitleText.text = "FARM SEIZED — RUN FAILED";
+            UITheme.AddTextShadow(titleGO, 1.5f, -1.5f, 0.85f);
 
             // Subtitle
             var subGO = new GameObject("SubtitleText");
@@ -203,14 +203,14 @@ namespace FarmingSystem
             subRT.anchorMin = new Vector2(0f, 1f);
             subRT.anchorMax = new Vector2(1f, 1f);
             subRT.pivot = new Vector2(0.5f, 1f);
-            subRT.anchoredPosition = new Vector2(0f, -62f);
+            subRT.anchoredPosition = new Vector2(0f, -70f);
             subRT.sizeDelta = new Vector2(0f, 26f);
             failureSubtitleText = subGO.AddComponent<Text>();
             failureSubtitleText.font = defaultFont;
             failureSubtitleText.fontSize = 14;
             failureSubtitleText.fontStyle = FontStyle.Bold;
             failureSubtitleText.alignment = TextAnchor.MiddleCenter;
-            failureSubtitleText.color = new Color(1.0f, 0.45f, 0.45f);
+            failureSubtitleText.color = UITheme.DangerSoft;
             failureSubtitleText.text = "The Quota Deadline Expired Without Settlement.";
 
             // Narrative Body
@@ -220,14 +220,14 @@ namespace FarmingSystem
             bRT.anchorMin = new Vector2(0f, 1f);
             bRT.anchorMax = new Vector2(1f, 1f);
             bRT.pivot = new Vector2(0.5f, 1f);
-            bRT.anchoredPosition = new Vector2(0f, -92f);
-            bRT.sizeDelta = new Vector2(-40f, 90f);
+            bRT.anchoredPosition = new Vector2(0f, -100f);
+            bRT.sizeDelta = new Vector2(-44f, 88f);
             narrativeBodyText = bodyGO.AddComponent<Text>();
             narrativeBodyText.font = defaultFont;
             narrativeBodyText.fontSize = 12;
             narrativeBodyText.lineSpacing = 1.25f;
             narrativeBodyText.alignment = TextAnchor.MiddleCenter;
-            narrativeBodyText.color = new Color(0.85f, 0.85f, 0.88f);
+            narrativeBodyText.color = UITheme.ParchmentBeige;
             narrativeBodyText.text = "You failed to deliver sufficient coins to satisfy the mandatory quota before the deadline expired. At dawn, armed Syndicate foreclosers seized the perimeter, confiscated your tools, and revoked your lease. The land is forfeit.";
 
             // Stats Card Box
@@ -237,10 +237,10 @@ namespace FarmingSystem
             sbRT.anchorMin = new Vector2(0f, 1f);
             sbRT.anchorMax = new Vector2(1f, 1f);
             sbRT.pivot = new Vector2(0.5f, 1f);
-            sbRT.anchoredPosition = new Vector2(0f, -192f);
+            sbRT.anchoredPosition = new Vector2(0f, -198f);
             sbRT.sizeDelta = new Vector2(-48f, 175f);
             var sbImg = statsBoxGO.AddComponent<Image>();
-            sbImg.color = new Color(0.06f, 0.06f, 0.08f, 0.9f);
+            UITheme.ApplySlicedSprite(sbImg, spPanelInset, Color.white);
 
             // Stat text entries
             quotaIndexText = CreateStatLine(statsBoxGO.transform, "QuotaIndex", -12f, defaultFont);
@@ -258,23 +258,26 @@ namespace FarmingSystem
             rstRT.anchorMax = new Vector2(0.5f, 0f);
             rstRT.pivot = new Vector2(1f, 0f);
             rstRT.anchoredPosition = new Vector2(-15f, 24f);
-            rstRT.sizeDelta = new Vector2(190f, 44f);
+            rstRT.sizeDelta = new Vector2(195f, 46f);
             var rstImg = rstGO.AddComponent<Image>();
-            rstImg.color = new Color(0.22f, 0.55f, 0.28f);
+            UITheme.ApplySlicedSprite(rstImg, spBtnChunky, UITheme.ForestGreen);
             restartButton = rstGO.AddComponent<Button>();
+            restartButton.targetGraphic = rstImg;
+            UITheme.ConfigureButtonTransitions(restartButton, UITheme.ForestGreen);
 
             var rstTxtGO = new GameObject("Text");
             rstTxtGO.transform.SetParent(rstGO.transform, false);
             var rsttRT = rstTxtGO.AddComponent<RectTransform>();
             rsttRT.anchorMin = Vector2.zero; rsttRT.anchorMax = Vector2.one;
-            rsttRT.offsetMin = rsttRT.offsetMax = Vector2.zero;
+            rsttRT.offsetMin = new Vector2(4f, 2f); rsttRT.offsetMax = new Vector2(-4f, 0f);
             var rstTxt = rstTxtGO.AddComponent<Text>();
             rstTxt.font = defaultFont;
             rstTxt.fontSize = 14;
             rstTxt.fontStyle = FontStyle.Bold;
             rstTxt.alignment = TextAnchor.MiddleCenter;
-            rstTxt.color = Color.white;
+            rstTxt.color = UITheme.ParchmentCream;
             rstTxt.text = "RESTART RUN";
+            UITheme.AddTextShadow(rstTxtGO, 1f, -1f, 0.85f);
 
             // 2. Main Menu Button
             var menuGO = new GameObject("MainMenuButton");
@@ -284,23 +287,26 @@ namespace FarmingSystem
             mnuRT.anchorMax = new Vector2(0.5f, 0f);
             mnuRT.pivot = new Vector2(0f, 0f);
             mnuRT.anchoredPosition = new Vector2(15f, 24f);
-            mnuRT.sizeDelta = new Vector2(190f, 44f);
+            mnuRT.sizeDelta = new Vector2(195f, 46f);
             var mnuImg = menuGO.AddComponent<Image>();
-            mnuImg.color = new Color(0.25f, 0.28f, 0.35f);
+            UITheme.ApplySlicedSprite(mnuImg, spBtnChunky, UITheme.WoodMedium);
             mainMenuButton = menuGO.AddComponent<Button>();
+            mainMenuButton.targetGraphic = mnuImg;
+            UITheme.ConfigureButtonTransitions(mainMenuButton, UITheme.WoodMedium);
 
             var mnuTxtGO = new GameObject("Text");
             mnuTxtGO.transform.SetParent(menuGO.transform, false);
             var mnutRT = mnuTxtGO.AddComponent<RectTransform>();
             mnutRT.anchorMin = Vector2.zero; mnutRT.anchorMax = Vector2.one;
-            mnutRT.offsetMin = mnutRT.offsetMax = Vector2.zero;
+            mnutRT.offsetMin = new Vector2(4f, 2f); mnutRT.offsetMax = new Vector2(-4f, 0f);
             var mnuTxt = mnuTxtGO.AddComponent<Text>();
             mnuTxt.font = defaultFont;
             mnuTxt.fontSize = 14;
             mnuTxt.fontStyle = FontStyle.Bold;
             mnuTxt.alignment = TextAnchor.MiddleCenter;
-            mnuTxt.color = Color.white;
+            mnuTxt.color = UITheme.ParchmentCream;
             mnuTxt.text = "MAIN MENU";
+            UITheme.AddTextShadow(mnuTxtGO, 1f, -1f, 0.85f);
 
             failurePanelRoot.SetActive(false);
         }

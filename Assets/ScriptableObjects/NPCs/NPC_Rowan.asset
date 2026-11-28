@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e98ec6310270ce4ebc98697e8a5c9a2, type: 3}
+  m_Name: NPC_Rowan
+  m_EditorClassIdentifier: 
+  npcName: Wanderer Rowan
+  occupation: Drifter & Lorekeeper
+  personality: Cryptic, observant, and fond of old borderland secrets.
+  accentColor: {r: 0.45, g: 0.31, b: 0.56, a: 1}
+  firstMeetingLines:
+  - Another soul bound to the borderland soil... I saw you arrive. That brass Pocket
+    Watch you carry is no ordinary timepiece.
+  - Stay sharp, farmer. Willowbrook looks peaceful, yet the Syndicate's clock never
+    stops ticking.
+  dialogueEntries:
+  - category: 3
+    lines:
+    - "They say The Merchant in the square trades more than common turnips. Every
+      two minutes his crate rotates \u2014 and once in a blue moon, he carries Heavenly
+      Seeds."
+  - category: 4
+    lines:
+    - "If a day goes terribly wrong \u2014 crops withered or a deadline missed \u2014
+      select your Pocket Watch on the hotbar and press [E]. Time remembers."
+  - category: 2
+    lines:
+    - Long before the Syndicate drew borders on maps, Willowbrook's well was a meeting
+      stone for traveling seed-keepers.
+  - category: 0
+    lines:
+    - I don't stay in one town for long, yet something about this valley keeps me
+      lingering by the well.
+  opensGeneralStore: 0
+  shopButtonLabel: Browse General Store

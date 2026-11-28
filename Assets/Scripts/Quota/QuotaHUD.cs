@@ -86,8 +86,8 @@ namespace FarmingSystem
             {
                 progressBarFill.fillAmount = ratio;
                 progressBarFill.color = ratio >= 1f
-                    ? new Color(0.2f, 0.85f, 0.35f)   // Green when met
-                    : new Color(0.95f, 0.75f, 0.2f);   // Amber while progressing
+                    ? UITheme.ForestGreenBright   // Muted forest green when met
+                    : UITheme.HarvestGold;        // Harvest gold while progressing
             }
 
             if (progressText != null)
@@ -100,15 +100,15 @@ namespace FarmingSystem
             if (statusBadgeText != null)
             {
                 statusBadgeText.text = isMet
-                    ? "<color=#55FF55><b>[MET]</b></color>"
-                    : "<color=#FFAA44><b>[PENDING]</b></color>";
+                    ? "<color=#7AD684><b>[MET]</b></color>"
+                    : "<color=#F5C451><b>[PENDING]</b></color>";
             }
 
             if (deadlineText != null)
             {
                 if (daysRemaining <= 1)
                 {
-                    deadlineText.text = "<color=#FF5555><b>⚠ FINAL DAY!</b></color>";
+                    deadlineText.text = "<color=#F27A66><b>⚠ FINAL DAY!</b></color>";
                 }
                 else
                 {
@@ -155,8 +155,11 @@ namespace FarmingSystem
             Transform existing = canvas.transform.Find("QuotaHUDPanel");
             if (existing != null) Destroy(existing.gameObject);
 
-            Font defaultFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (defaultFont == null) defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font defaultFont = UITheme.GetDefaultFont();
+            Sprite spPanelWood = UITheme.LoadRuntimeSprite("ui_panel_wood");
+            Sprite spPill = UITheme.LoadRuntimeSprite("ui_pill");
+            Sprite spBarFill = UITheme.LoadRuntimeSprite("ui_bar_fill");
+            Sprite spBtnChunky = UITheme.LoadRuntimeSprite("ui_button_chunky");
 
             // Root panel (anchored directly below CoinHUD, top right)
             hudRoot = new GameObject("QuotaHUDPanel");
@@ -165,15 +168,14 @@ namespace FarmingSystem
             rRT.anchorMin = new Vector2(1f, 1f);
             rRT.anchorMax = new Vector2(1f, 1f);
             rRT.pivot = new Vector2(1f, 1f);
-            rRT.anchoredPosition = new Vector2(-25f, -160f);
-            rRT.sizeDelta = new Vector2(230f, 96f);
+            rRT.anchoredPosition = new Vector2(-24f, -164f);
+            rRT.sizeDelta = new Vector2(230f, 102f);
 
             var bgImg = hudRoot.AddComponent<Image>();
-            bgImg.color = new Color(0.08f, 0.09f, 0.12f, 0.92f);
-
-            var outline = hudRoot.AddComponent<Outline>();
-            outline.effectColor = new Color(0.25f, 0.28f, 0.35f, 0.8f);
-            outline.effectDistance = new Vector2(1f, -1f);
+            UITheme.ApplySlicedSprite(bgImg, spPanelWood, Color.white);
+            var hudShadow = hudRoot.AddComponent<Shadow>();
+            hudShadow.effectColor = new Color(UITheme.DarkEspresso.r, UITheme.DarkEspresso.g, UITheme.DarkEspresso.b, 0.55f);
+            hudShadow.effectDistance = new Vector2(0f, -2f);
 
             // Title & Status Row
             var titleGO = new GameObject("TitleText");
@@ -182,14 +184,15 @@ namespace FarmingSystem
             tRT.anchorMin = new Vector2(0f, 1f);
             tRT.anchorMax = new Vector2(0.6f, 1f);
             tRT.pivot = new Vector2(0f, 1f);
-            tRT.anchoredPosition = new Vector2(10f, -8f);
+            tRT.anchoredPosition = new Vector2(12f, -9f);
             tRT.sizeDelta = new Vector2(0f, 20f);
             quotaTitleText = titleGO.AddComponent<Text>();
             quotaTitleText.font = defaultFont;
             quotaTitleText.fontSize = 13;
             quotaTitleText.fontStyle = FontStyle.Bold;
-            quotaTitleText.color = new Color(1.0f, 0.88f, 0.4f);
+            quotaTitleText.color = UITheme.HarvestGoldLight;
             quotaTitleText.text = "QUOTA #1";
+            UITheme.AddTextShadow(titleGO, 1f, -1f, 0.85f);
 
             var badgeGO = new GameObject("StatusBadge");
             badgeGO.transform.SetParent(hudRoot.transform, false);
@@ -197,14 +200,14 @@ namespace FarmingSystem
             bRT.anchorMin = new Vector2(0.6f, 1f);
             bRT.anchorMax = new Vector2(1f, 1f);
             bRT.pivot = new Vector2(1f, 1f);
-            bRT.anchoredPosition = new Vector2(-10f, -8f);
+            bRT.anchoredPosition = new Vector2(-12f, -9f);
             bRT.sizeDelta = new Vector2(0f, 20f);
             statusBadgeText = badgeGO.AddComponent<Text>();
             statusBadgeText.font = defaultFont;
             statusBadgeText.fontSize = 11;
             statusBadgeText.alignment = TextAnchor.MiddleRight;
             statusBadgeText.supportRichText = true;
-            statusBadgeText.text = "<color=#FFAA44><b>[PENDING]</b></color>";
+            statusBadgeText.text = "<color=#F5C451><b>[PENDING]</b></color>";
 
             // Progress Bar Background
             var barBgGO = new GameObject("ProgressBarBg");
@@ -213,10 +216,10 @@ namespace FarmingSystem
             bbgRT.anchorMin = new Vector2(0f, 1f);
             bbgRT.anchorMax = new Vector2(1f, 1f);
             bbgRT.pivot = new Vector2(0.5f, 1f);
-            bbgRT.anchoredPosition = new Vector2(0f, -32f);
-            bbgRT.sizeDelta = new Vector2(-20f, 14f);
+            bbgRT.anchoredPosition = new Vector2(0f, -33f);
+            bbgRT.sizeDelta = new Vector2(-24f, 15f);
             var bbgImg = barBgGO.AddComponent<Image>();
-            bbgImg.color = new Color(0.18f, 0.20f, 0.25f, 1f);
+            UITheme.ApplySlicedSprite(bbgImg, spPill, UITheme.WoodInset);
 
             // Progress Bar Fill
             var fillGO = new GameObject("ProgressBarFill");
@@ -224,13 +227,15 @@ namespace FarmingSystem
             var fillRT = fillGO.AddComponent<RectTransform>();
             fillRT.anchorMin = Vector2.zero;
             fillRT.anchorMax = Vector2.one;
-            fillRT.offsetMin = fillRT.offsetMax = Vector2.zero;
+            fillRT.offsetMin = new Vector2(3f, 3f);
+            fillRT.offsetMax = new Vector2(-3f, -3f);
             progressBarFill = fillGO.AddComponent<Image>();
+            if (spBarFill != null) progressBarFill.sprite = spBarFill;
             progressBarFill.type = Image.Type.Filled;
             progressBarFill.fillMethod = Image.FillMethod.Horizontal;
             progressBarFill.fillOrigin = 0;
             progressBarFill.fillAmount = 0.5f;
-            progressBarFill.color = new Color(0.95f, 0.75f, 0.2f);
+            progressBarFill.color = UITheme.HarvestGold;
 
             // Progress Text (numbers)
             var pTxtGO = new GameObject("ProgressText");
@@ -239,13 +244,13 @@ namespace FarmingSystem
             ptRT.anchorMin = new Vector2(0f, 1f);
             ptRT.anchorMax = new Vector2(1f, 1f);
             ptRT.pivot = new Vector2(0.5f, 1f);
-            ptRT.anchoredPosition = new Vector2(0f, -48f);
-            ptRT.sizeDelta = new Vector2(-20f, 18f);
+            ptRT.anchoredPosition = new Vector2(0f, -51f);
+            ptRT.sizeDelta = new Vector2(-24f, 18f);
             progressText = pTxtGO.AddComponent<Text>();
             progressText.font = defaultFont;
             progressText.fontSize = 11;
             progressText.alignment = TextAnchor.MiddleCenter;
-            progressText.color = new Color(0.9f, 0.92f, 0.95f);
+            progressText.color = UITheme.ParchmentCream;
             progressText.text = "0 / 200 G (0%)";
 
             // Deadline Countdown Text
@@ -255,14 +260,14 @@ namespace FarmingSystem
             dtRT.anchorMin = new Vector2(0f, 0f);
             dtRT.anchorMax = new Vector2(0.6f, 0f);
             dtRT.pivot = new Vector2(0f, 0f);
-            dtRT.anchoredPosition = new Vector2(10f, 8f);
+            dtRT.anchoredPosition = new Vector2(12f, 10f);
             dtRT.sizeDelta = new Vector2(0f, 22f);
             deadlineText = dTxtGO.AddComponent<Text>();
             deadlineText.font = defaultFont;
             deadlineText.fontSize = 11;
             deadlineText.alignment = TextAnchor.MiddleLeft;
             deadlineText.supportRichText = true;
-            deadlineText.color = new Color(0.85f, 0.85f, 0.88f);
+            deadlineText.color = UITheme.ParchmentBeige;
             deadlineText.text = "⏱ <b>3 Days Left</b>";
 
             // Early Advance Button (shown when quota is met)
@@ -272,23 +277,25 @@ namespace FarmingSystem
             aRT.anchorMin = new Vector2(0.58f, 0f);
             aRT.anchorMax = new Vector2(1f, 0f);
             aRT.pivot = new Vector2(1f, 0f);
-            aRT.anchoredPosition = new Vector2(-10f, 6f);
-            aRT.sizeDelta = new Vector2(0f, 24f);
+            aRT.anchoredPosition = new Vector2(-12f, 8f);
+            aRT.sizeDelta = new Vector2(0f, 26f);
             var aImg = advBtnGO.AddComponent<Image>();
-            aImg.color = new Color(0.2f, 0.6f, 0.3f);
+            UITheme.ApplySlicedSprite(aImg, spBtnChunky, UITheme.ForestGreen);
             advanceEarlyButton = advBtnGO.AddComponent<Button>();
+            advanceEarlyButton.targetGraphic = aImg;
+            UITheme.ConfigureButtonTransitions(advanceEarlyButton, UITheme.ForestGreen);
 
             var abTxtGO = new GameObject("Text");
             abTxtGO.transform.SetParent(advBtnGO.transform, false);
             var abtRT = abTxtGO.AddComponent<RectTransform>();
             abtRT.anchorMin = Vector2.zero; abtRT.anchorMax = Vector2.one;
-            abtRT.offsetMin = abtRT.offsetMax = Vector2.zero;
+            abtRT.offsetMin = new Vector2(2f, 2f); abtRT.offsetMax = new Vector2(-2f, 0f);
             advanceEarlyButtonText = abTxtGO.AddComponent<Text>();
             advanceEarlyButtonText.font = defaultFont;
             advanceEarlyButtonText.fontSize = 10;
             advanceEarlyButtonText.fontStyle = FontStyle.Bold;
             advanceEarlyButtonText.alignment = TextAnchor.MiddleCenter;
-            advanceEarlyButtonText.color = Color.white;
+            advanceEarlyButtonText.color = UITheme.ParchmentCream;
             advanceEarlyButtonText.text = "DELIVER ★";
 
             advBtnGO.SetActive(false);

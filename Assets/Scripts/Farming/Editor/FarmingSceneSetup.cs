@@ -63,24 +63,20 @@ namespace FarmingSystem.Editor
             // 5. Merchant Shop Manager (2-minute rotating catalog)
             SetupMerchantShopManager();
 
-            // 6. Configure Player with tools and comprehensive starting seeds across all 4 tiers
-            SetupPlayer(hoe, waterCan, shovel, turnipSeeds, pocketWatch, new[] {
-                carrotSeeds,
-                strawberrySeeds,
-                blueberrySeeds,
-                goldenMelonSeeds,
-                starfruitSeeds,
-                heavenlySeeds
-            });
+            // 6. Configure Player with essential tools only (no free starting seeds — discover them in the village!)
+            SetupPlayer(hoe, waterCan, shovel, null, pocketWatch, null);
 
             // 6. Configure GardenManager
             SetupGardenManager();
 
-            // 7. Build Garden Patch showcasing various crops
+            // 7. Build empty Garden Patch on the player's farmland
             SetupGardenPatch(untilled, tilledDry, tilledWatered, reticle, turnipCrop, strawberryCrop, starfruitCrop, heavenlyCrop);
 
             // 8. Build Revamped UI Canvas (Hotbar, Inventory, Coin HUD, Vendor Selling Interface)
             SetupUI(slotFrame, slotSelected, invBagIcon, coinIcon, defaultFont);
+
+            // 9. Build Willowbrook Village, Player's House & Interior, NPCs, General Store, and Notice Board
+            global::FarmingSystem.Editor.VillageSceneSetup.SetupVillageInActiveScene();
 
             // Mark scene dirty and save
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
@@ -105,7 +101,7 @@ namespace FarmingSystem.Editor
             invSo.FindProperty("startingHoe").objectReferenceValue = hoe;
             invSo.FindProperty("startingWateringCan").objectReferenceValue = waterCan;
             invSo.FindProperty("startingSeedPack").objectReferenceValue = turnipSeeds;
-            invSo.FindProperty("startingSeedCount").intValue = 10;
+            invSo.FindProperty("startingSeedCount").intValue = turnipSeeds != null ? 10 : 0;
             invSo.FindProperty("startingPocketWatch").objectReferenceValue = pocketWatch;
             invSo.FindProperty("startingShovel").objectReferenceValue = shovel;
 
@@ -259,12 +255,12 @@ namespace FarmingSystem.Editor
             if (patch != null) Object.DestroyImmediate(patch);
 
             patch = new GameObject("GardenPatch");
-            patch.transform.position = new Vector3(0f, -1.8f, 0f);
+            patch.transform.position = new Vector3(-9f, -3f, 0f);
 
-            int cols = 4;
+            int cols = 5;
             int rows = 3;
-            float spacingX = 1.15f;
-            float spacingY = 1.15f;
+            float spacingX = 1.1f;
+            float spacingY = 1.1f;
 
             float startX = -(cols - 1) * spacingX * 0.5f;
             float startY = (rows - 1) * spacingY * 0.5f;
@@ -286,34 +282,9 @@ namespace FarmingSystem.Editor
                     plot.ConfigureSprites(untilled, tilledDry, tilledWatered);
                     plot.ConfigureHighlightSprite(reticle);
 
+                    // All plots start completely empty (Untilled, no crops, no seeds)
                     SerializedObject plotSo = new SerializedObject(plot);
-
-                    // Row 0: Untilled ground (c=0,1), Tilled dry (c=2,3)
-                    if (r == 0 && c >= 2)
-                    {
-                        plotSo.FindProperty("soilState").enumValueIndex = (int)PlotSoilState.TilledDry;
-                    }
-                    // Row 1: Watered growing Turnips
-                    else if (r == 1)
-                    {
-                        plotSo.FindProperty("soilState").enumValueIndex = (int)PlotSoilState.TilledWatered;
-                        plotSo.FindProperty("currentCrop").objectReferenceValue = turnip;
-                        plotSo.FindProperty("currentGrowthStage").intValue = c + 1 >= turnip.MaxStage ? turnip.MaxStage - 1 : c + 1;
-                    }
-                    // Row 2: Ripe showcase crops across all tiers!
-                    else if (r == 2)
-                    {
-                        plotSo.FindProperty("soilState").enumValueIndex = (int)PlotSoilState.TilledWatered;
-                        CropData targetCrop = turnip;
-                        if (c == 1 && strawberry != null) targetCrop = strawberry;
-                        else if (c == 2 && starfruit != null) targetCrop = starfruit;
-                        else if (c == 3 && heavenly != null) targetCrop = heavenly;
-
-                        plotSo.FindProperty("currentCrop").objectReferenceValue = targetCrop;
-                        plotSo.FindProperty("currentGrowthStage").intValue = targetCrop.MaxStage;
-                        plotSo.FindProperty("isRipe").boolValue = true;
-                    }
-
+                    plotSo.FindProperty("soilState").enumValueIndex = (int)PlotSoilState.Untilled;
                     plotSo.ApplyModifiedProperties();
                     plot.UpdateVisuals();
                 }
@@ -358,6 +329,26 @@ namespace FarmingSystem.Editor
                 if (defaultFont == null) defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
             }
 
+            // ─────────────────────────────────────────────────────────────────
+            // 2b. Load Stylized 2D UI Sprites
+            // ─────────────────────────────────────────────────────────────────
+            UIThemeGenerator.GenerateAll();
+            Sprite spPanelWood      = UITheme.LoadRuntimeSprite("ui_panel_wood");
+            Sprite spPanelParchment = UITheme.LoadRuntimeSprite("ui_panel_parchment");
+            Sprite spPanelInset     = UITheme.LoadRuntimeSprite("ui_panel_inset");
+            Sprite spHeaderWood     = UITheme.LoadRuntimeSprite("ui_header_wood");
+            Sprite spBtnChunky      = UITheme.LoadRuntimeSprite("ui_button_chunky");
+            Sprite spPill           = UITheme.LoadRuntimeSprite("ui_pill");
+            Sprite spBarFill        = UITheme.LoadRuntimeSprite("ui_bar_fill");
+            Sprite spSliderKnob     = UITheme.LoadRuntimeSprite("ui_slider_knob");
+            Sprite spTooltipCard    = UITheme.LoadRuntimeSprite("ui_tooltip_card");
+            Sprite spLeafAccent     = UITheme.LoadRuntimeSprite("ui_leaf_accent");
+
+            Sprite uiSlotFrame      = UITheme.LoadRuntimeSprite("ui_slot_frame");
+            Sprite uiSlotSelected   = UITheme.LoadRuntimeSprite("ui_slot_selected");
+            if (uiSlotFrame != null) slotFrame = uiSlotFrame;
+            if (uiSlotSelected != null) slotSelected = uiSlotSelected;
+
             // Clean up old UI elements that we are revamping
             string[] toRemove = { "HotbarContainer", "SelectedItemBanner", "ControlsGuide", "MainInventoryPanel", "InventoryToggleButton", "DragGhost", "ItemTooltip", "CoinHUD", "VendorModalPanel" };
             foreach (var name in toRemove)
@@ -375,15 +366,18 @@ namespace FarmingSystem.Editor
             hotbarRect.anchorMin = new Vector2(0.5f, 0f);
             hotbarRect.anchorMax = new Vector2(0.5f, 0f);
             hotbarRect.pivot = new Vector2(0.5f, 0f);
-            hotbarRect.anchoredPosition = new Vector2(0f, 20f);
-            hotbarRect.sizeDelta = new Vector2(620f, 75f);
+            hotbarRect.anchoredPosition = new Vector2(0f, 18f);
+            hotbarRect.sizeDelta = new Vector2(624f, 78f);
 
             Image hotbarBg = hotbarObj.AddComponent<Image>();
-            hotbarBg.color = new Color(0.08f, 0.08f, 0.10f, 0.85f);
+            UITheme.ApplySlicedSprite(hotbarBg, spPanelWood, Color.white);
+            var hotbarShadow = hotbarObj.AddComponent<Shadow>();
+            hotbarShadow.effectColor = new Color(UITheme.DarkEspresso.r, UITheme.DarkEspresso.g, UITheme.DarkEspresso.b, 0.65f);
+            hotbarShadow.effectDistance = new Vector2(0f, -4f);
 
             HorizontalLayoutGroup hotbarLayout = hotbarObj.AddComponent<HorizontalLayoutGroup>();
             hotbarLayout.spacing = 8f;
-            hotbarLayout.padding = new RectOffset(10, 10, 6, 6);
+            hotbarLayout.padding = new RectOffset(12, 12, 8, 8);
             hotbarLayout.childAlignment = TextAnchor.MiddleCenter;
             hotbarLayout.childControlWidth = false;
             hotbarLayout.childControlHeight = false;
@@ -404,31 +398,37 @@ namespace FarmingSystem.Editor
             invBtnRect.anchorMin = new Vector2(0.5f, 0f);
             invBtnRect.anchorMax = new Vector2(0.5f, 0f);
             invBtnRect.pivot = new Vector2(0f, 0f);
-            invBtnRect.anchoredPosition = new Vector2(325f, 20f);
-            invBtnRect.sizeDelta = new Vector2(75f, 75f);
+            invBtnRect.anchoredPosition = new Vector2(326f, 18f);
+            invBtnRect.sizeDelta = new Vector2(78f, 78f);
 
             Image invBtnBg = invBtnObj.AddComponent<Image>();
-            invBtnBg.color = new Color(0.12f, 0.12f, 0.15f, 0.90f);
+            UITheme.ApplySlicedSprite(invBtnBg, spBtnChunky, UITheme.WoodMedium);
             Button invToggleBtn = invBtnObj.AddComponent<Button>();
+            invToggleBtn.targetGraphic = invBtnBg;
+            UITheme.ConfigureButtonTransitions(invToggleBtn, UITheme.WoodMedium);
+            var invBtnShadow = invBtnObj.AddComponent<Shadow>();
+            invBtnShadow.effectColor = new Color(UITheme.DarkEspresso.r, UITheme.DarkEspresso.g, UITheme.DarkEspresso.b, 0.65f);
+            invBtnShadow.effectDistance = new Vector2(0f, -3f);
 
             // Bag Icon inside button
             GameObject bagIconObj = new GameObject("BagIcon");
             bagIconObj.transform.SetParent(invBtnObj.transform, false);
             RectTransform bagIconRect = bagIconObj.AddComponent<RectTransform>();
-            bagIconRect.anchorMin = new Vector2(0.15f, 0.28f);
-            bagIconRect.anchorMax = new Vector2(0.85f, 0.92f);
+            bagIconRect.anchorMin = new Vector2(0.16f, 0.30f);
+            bagIconRect.anchorMax = new Vector2(0.84f, 0.90f);
             bagIconRect.offsetMin = Vector2.zero;
             bagIconRect.offsetMax = Vector2.zero;
             Image bagIconImg = bagIconObj.AddComponent<Image>();
             bagIconImg.sprite = invBagIcon;
             bagIconImg.preserveAspect = true;
+            bagIconImg.raycastTarget = false;
 
-            // Shortcut label inside button: "INV [E]"
+            // Shortcut label inside button
             GameObject invLabelObj = new GameObject("Label");
             invLabelObj.transform.SetParent(invBtnObj.transform, false);
             RectTransform invLabelRect = invLabelObj.AddComponent<RectTransform>();
-            invLabelRect.anchorMin = new Vector2(0f, 0f);
-            invLabelRect.anchorMax = new Vector2(1f, 0.32f);
+            invLabelRect.anchorMin = new Vector2(0f, 0.05f);
+            invLabelRect.anchorMax = new Vector2(1f, 0.34f);
             invLabelRect.offsetMin = Vector2.zero;
             invLabelRect.offsetMax = Vector2.zero;
             Text invLabelText = invLabelObj.AddComponent<Text>();
@@ -436,8 +436,10 @@ namespace FarmingSystem.Editor
             invLabelText.fontSize = 10;
             invLabelText.fontStyle = FontStyle.Bold;
             invLabelText.alignment = TextAnchor.MiddleCenter;
-            invLabelText.color = new Color(1f, 0.88f, 0.35f);
+            invLabelText.color = UITheme.HarvestGoldLight;
             invLabelText.text = "INVENTORY";
+            invLabelText.raycastTarget = false;
+            UITheme.AddTextShadow(invLabelObj, 1f, -1f, 0.85f);
 
             // ─────────────────────────────────────────────────────────────────
             // 5. Selected Item Banner (Above Hotbar)
@@ -448,38 +450,39 @@ namespace FarmingSystem.Editor
             bannerRect.anchorMin = new Vector2(0.5f, 0f);
             bannerRect.anchorMax = new Vector2(0.5f, 0f);
             bannerRect.pivot = new Vector2(0.5f, 0f);
-            bannerRect.anchoredPosition = new Vector2(0f, 102f);
-            bannerRect.sizeDelta = new Vector2(520f, 50f);
+            bannerRect.anchoredPosition = new Vector2(0f, 104f);
+            bannerRect.sizeDelta = new Vector2(520f, 52f);
 
             Image bannerBg = bannerObj.AddComponent<Image>();
-            bannerBg.color = new Color(0.08f, 0.08f, 0.10f, 0.85f);
+            UITheme.ApplySlicedSprite(bannerBg, spPanelWood, new Color(1f, 1f, 1f, 0.95f));
 
             GameObject nameObj = new GameObject("ItemNameText");
             nameObj.transform.SetParent(bannerObj.transform, false);
             RectTransform nameRect = nameObj.AddComponent<RectTransform>();
             nameRect.anchorMin = new Vector2(0f, 0.5f);
             nameRect.anchorMax = new Vector2(1f, 1f);
-            nameRect.offsetMin = new Vector2(10f, 0f);
-            nameRect.offsetMax = new Vector2(-10f, -2f);
+            nameRect.offsetMin = new Vector2(14f, 0f);
+            nameRect.offsetMax = new Vector2(-14f, -4f);
             Text nameText = nameObj.AddComponent<Text>();
             nameText.font = defaultFont;
-            nameText.fontSize = 16;
+            nameText.fontSize = 15;
             nameText.fontStyle = FontStyle.Bold;
             nameText.alignment = TextAnchor.MiddleCenter;
-            nameText.color = new Color(1f, 0.88f, 0.35f);
+            nameText.color = UITheme.HarvestGoldLight;
+            UITheme.AddTextShadow(nameObj, 1f, -1f, 0.85f);
 
             GameObject descObj = new GameObject("ItemDescText");
             descObj.transform.SetParent(bannerObj.transform, false);
             RectTransform descRect = descObj.AddComponent<RectTransform>();
             descRect.anchorMin = new Vector2(0f, 0f);
             descRect.anchorMax = new Vector2(1f, 0.5f);
-            descRect.offsetMin = new Vector2(10f, 2f);
-            descRect.offsetMax = new Vector2(-10f, 0f);
+            descRect.offsetMin = new Vector2(14f, 4f);
+            descRect.offsetMax = new Vector2(-14f, 0f);
             Text descText = descObj.AddComponent<Text>();
             descText.font = defaultFont;
             descText.fontSize = 12;
             descText.alignment = TextAnchor.MiddleCenter;
-            descText.color = new Color(0.9f, 0.9f, 0.92f);
+            descText.color = UITheme.ParchmentCream;
 
             // ─────────────────────────────────────────────────────────────────
             // 6. Main Inventory Window (Modal)
@@ -494,7 +497,7 @@ namespace FarmingSystem.Editor
 
             // Semi-darkened modal background backdrop
             Image invModalBackdrop = invPanelObj.AddComponent<Image>();
-            invModalBackdrop.color = new Color(0f, 0f, 0f, 0.65f);
+            invModalBackdrop.color = UITheme.ScrimBackdrop;
 
             // Center window box
             GameObject windowBoxObj = new GameObject("WindowBox");
@@ -504,13 +507,10 @@ namespace FarmingSystem.Editor
             windowBoxRect.anchorMax = new Vector2(0.5f, 0.5f);
             windowBoxRect.pivot = new Vector2(0.5f, 0.5f);
             windowBoxRect.anchoredPosition = Vector2.zero;
-            windowBoxRect.sizeDelta = new Vector2(820f, 540f);
+            windowBoxRect.sizeDelta = new Vector2(830f, 550f);
 
             Image windowBg = windowBoxObj.AddComponent<Image>();
-            windowBg.color = new Color(0.10f, 0.10f, 0.13f, 0.98f);
-            var windowOutline = windowBoxObj.AddComponent<Outline>();
-            windowOutline.effectColor = new Color(0.28f, 0.28f, 0.35f);
-            windowOutline.effectDistance = new Vector2(2f, -2f);
+            UITheme.ApplySlicedSprite(windowBg, spPanelWood, Color.white);
 
             // Title Bar
             GameObject titleBarObj = new GameObject("TitleBar");
@@ -519,11 +519,11 @@ namespace FarmingSystem.Editor
             titleBarRect.anchorMin = new Vector2(0f, 1f);
             titleBarRect.anchorMax = new Vector2(1f, 1f);
             titleBarRect.pivot = new Vector2(0.5f, 1f);
-            titleBarRect.anchoredPosition = Vector2.zero;
-            titleBarRect.sizeDelta = new Vector2(0f, 48f);
+            titleBarRect.anchoredPosition = new Vector2(0f, -8f);
+            titleBarRect.sizeDelta = new Vector2(-16f, 48f);
 
             Image titleBarBg = titleBarObj.AddComponent<Image>();
-            titleBarBg.color = new Color(0.15f, 0.15f, 0.20f);
+            UITheme.ApplySlicedSprite(titleBarBg, spHeaderWood, Color.white);
 
             // Title Text
             GameObject titleTextObj = new GameObject("TitleText");
@@ -538,8 +538,9 @@ namespace FarmingSystem.Editor
             titleText.fontSize = 18;
             titleText.fontStyle = FontStyle.Bold;
             titleText.alignment = TextAnchor.MiddleLeft;
-            titleText.color = new Color(1.0f, 0.85f, 0.30f);
+            titleText.color = UITheme.HarvestGoldLight;
             titleText.text = "INVENTORY & STORAGE";
+            UITheme.AddTextShadow(titleTextObj, 1.5f, -1.5f, 0.85f);
 
             // Close Button [X]
             GameObject closeBtnObj = new GameObject("CloseButton");
@@ -549,39 +550,41 @@ namespace FarmingSystem.Editor
             closeBtnRect.anchorMax = new Vector2(1f, 0.5f);
             closeBtnRect.pivot = new Vector2(1f, 0.5f);
             closeBtnRect.anchoredPosition = new Vector2(-10f, 0f);
-            closeBtnRect.sizeDelta = new Vector2(36f, 32f);
+            closeBtnRect.sizeDelta = new Vector2(36f, 34f);
 
             Image closeBtnImg = closeBtnObj.AddComponent<Image>();
-            closeBtnImg.color = new Color(0.70f, 0.20f, 0.20f);
+            UITheme.ApplySlicedSprite(closeBtnImg, spBtnChunky, UITheme.DangerRed);
             Button closeBtn = closeBtnObj.AddComponent<Button>();
+            closeBtn.targetGraphic = closeBtnImg;
+            UITheme.ConfigureButtonTransitions(closeBtn, UITheme.DangerRed);
 
             GameObject closeBtnTextObj = new GameObject("Text");
             closeBtnTextObj.transform.SetParent(closeBtnObj.transform, false);
             RectTransform closeBtnTextRect = closeBtnTextObj.AddComponent<RectTransform>();
             closeBtnTextRect.anchorMin = Vector2.zero;
             closeBtnTextRect.anchorMax = Vector2.one;
-            closeBtnTextRect.offsetMin = Vector2.zero;
+            closeBtnTextRect.offsetMin = new Vector2(0f, 2f);
             closeBtnTextRect.offsetMax = Vector2.zero;
             Text closeBtnText = closeBtnTextObj.AddComponent<Text>();
             closeBtnText.font = defaultFont;
-            closeBtnText.fontSize = 16;
+            closeBtnText.fontSize = 15;
             closeBtnText.fontStyle = FontStyle.Bold;
             closeBtnText.alignment = TextAnchor.MiddleCenter;
-            closeBtnText.color = Color.white;
+            closeBtnText.color = UITheme.ParchmentCream;
             closeBtnText.text = "X";
 
-            // ── Left Column: Item Details / Inspection Card ──────────────────
+            // ── Left Column: Item Details / Inspection Card (Warm Parchment) ─
             GameObject cardObj = new GameObject("ItemDetailCard");
             cardObj.transform.SetParent(windowBoxObj.transform, false);
             RectTransform cardRect = cardObj.AddComponent<RectTransform>();
             cardRect.anchorMin = new Vector2(0f, 0f);
             cardRect.anchorMax = new Vector2(0f, 1f);
             cardRect.pivot = new Vector2(0f, 0.5f);
-            cardRect.anchoredPosition = new Vector2(20f, -24f);
-            cardRect.sizeDelta = new Vector2(250f, -68f);
+            cardRect.anchoredPosition = new Vector2(18f, -26f);
+            cardRect.sizeDelta = new Vector2(250f, -76f);
 
             Image cardBg = cardObj.AddComponent<Image>();
-            cardBg.color = new Color(0.07f, 0.07f, 0.09f, 0.95f);
+            UITheme.ApplySlicedSprite(cardBg, spPanelParchment, Color.white);
 
             // Preview Icon
             GameObject previewIconObj = new GameObject("PreviewIcon");
@@ -590,7 +593,7 @@ namespace FarmingSystem.Editor
             previewIconRect.anchorMin = new Vector2(0.5f, 1f);
             previewIconRect.anchorMax = new Vector2(0.5f, 1f);
             previewIconRect.pivot = new Vector2(0.5f, 1f);
-            previewIconRect.anchoredPosition = new Vector2(0f, -15f);
+            previewIconRect.anchoredPosition = new Vector2(0f, -16f);
             previewIconRect.sizeDelta = new Vector2(74f, 74f);
             Image previewIconImg = previewIconObj.AddComponent<Image>();
             previewIconImg.preserveAspect = true;
@@ -609,7 +612,7 @@ namespace FarmingSystem.Editor
             detailName.fontSize = 17;
             detailName.fontStyle = FontStyle.Bold;
             detailName.alignment = TextAnchor.MiddleCenter;
-            detailName.color = Color.white;
+            detailName.color = UITheme.DarkEspresso;
 
             // Rarity Badge
             GameObject detailRarityObj = new GameObject("DetailRarity");
@@ -625,6 +628,7 @@ namespace FarmingSystem.Editor
             detailRarity.fontSize = 13;
             detailRarity.fontStyle = FontStyle.Bold;
             detailRarity.alignment = TextAnchor.MiddleCenter;
+            UITheme.AddTextShadow(detailRarityObj, 0.8f, -0.8f, 0.55f);
 
             // Sell Price
             GameObject detailPriceObj = new GameObject("DetailPrice");
@@ -640,21 +644,21 @@ namespace FarmingSystem.Editor
             detailPrice.fontSize = 14;
             detailPrice.fontStyle = FontStyle.Bold;
             detailPrice.alignment = TextAnchor.MiddleCenter;
-            detailPrice.color = new Color(1.0f, 0.88f, 0.35f);
+            detailPrice.color = new Color(0.62f, 0.36f, 0.06f);
 
             // Description
             GameObject detailDescObj = new GameObject("DetailDesc");
             detailDescObj.transform.SetParent(cardObj.transform, false);
             RectTransform detailDescRect = detailDescObj.AddComponent<RectTransform>();
             detailDescRect.anchorMin = new Vector2(0f, 0.35f);
-            detailDescRect.anchorMax = new Vector2(1f, 0.65f);
-            detailDescRect.offsetMin = new Vector2(12f, 0f);
-            detailDescRect.offsetMax = new Vector2(-12f, 0f);
+            detailDescRect.anchorMax = new Vector2(1f, 0.64f);
+            detailDescRect.offsetMin = new Vector2(14f, 0f);
+            detailDescRect.offsetMax = new Vector2(-14f, 0f);
             Text detailDesc = detailDescObj.AddComponent<Text>();
             detailDesc.font = defaultFont;
             detailDesc.fontSize = 12;
             detailDesc.alignment = TextAnchor.UpperCenter;
-            detailDesc.color = new Color(0.85f, 0.85f, 0.88f);
+            detailDesc.color = UITheme.DarkEspresso;
 
             // Extra Stats (Growth / Yield)
             GameObject detailStatsObj = new GameObject("DetailStats");
@@ -662,14 +666,15 @@ namespace FarmingSystem.Editor
             RectTransform detailStatsRect = detailStatsObj.AddComponent<RectTransform>();
             detailStatsRect.anchorMin = new Vector2(0f, 0f);
             detailStatsRect.anchorMax = new Vector2(1f, 0.32f);
-            detailStatsRect.offsetMin = new Vector2(12f, 8f);
-            detailStatsRect.offsetMax = new Vector2(-12f, -8f);
+            detailStatsRect.offsetMin = new Vector2(14f, 10f);
+            detailStatsRect.offsetMax = new Vector2(-14f, -8f);
             Text detailStats = detailStatsObj.AddComponent<Text>();
             detailStats.font = defaultFont;
             detailStats.fontSize = 12;
             detailStats.lineSpacing = 1.15f;
             detailStats.alignment = TextAnchor.MiddleCenter;
-            detailStats.color = new Color(0.75f, 0.90f, 0.80f);
+            detailStats.color = UITheme.ForestGreenDark;
+            detailStats.fontStyle = FontStyle.Bold;
 
             // ── Right Column: Storage Grids & Hotbar Mirror ──────────────────
             GameObject rightAreaObj = new GameObject("SlotArea");
@@ -801,14 +806,11 @@ namespace FarmingSystem.Editor
             tooltipObj.transform.SetParent(canvasObj.transform, false);
             RectTransform tooltipRect = tooltipObj.AddComponent<RectTransform>();
             tooltipRect.pivot = new Vector2(0f, 0f);
-            tooltipRect.sizeDelta = new Vector2(250f, 150f);
+            tooltipRect.sizeDelta = new Vector2(260f, 156f);
 
             Image tooltipBg = tooltipObj.AddComponent<Image>();
-            tooltipBg.color = new Color(0.06f, 0.06f, 0.08f, 0.96f);
+            UITheme.ApplySlicedSprite(tooltipBg, spTooltipCard, Color.white);
             tooltipBg.raycastTarget = false;
-            var tooltipOutline = tooltipObj.AddComponent<Outline>();
-            tooltipOutline.effectColor = new Color(0.35f, 0.35f, 0.42f);
-            tooltipOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Tooltip Name
             GameObject ttNameObj = new GameObject("Name");
@@ -890,7 +892,7 @@ namespace FarmingSystem.Editor
             tooltipObj.SetActive(false);
 
             // ─────────────────────────────────────────────────────────────────
-            // 9. Updated Controls Guide Card (Top Left)
+            // 9. Updated Controls Guide Card (Top Left - Warm Parchment)
             // ─────────────────────────────────────────────────────────────────
             GameObject guideObj = new GameObject("ControlsGuide");
             guideObj.transform.SetParent(canvasObj.transform, false);
@@ -898,24 +900,43 @@ namespace FarmingSystem.Editor
             guideRect.anchorMin = new Vector2(0f, 1f);
             guideRect.anchorMax = new Vector2(0f, 1f);
             guideRect.pivot = new Vector2(0f, 1f);
-            guideRect.anchoredPosition = new Vector2(25f, -25f);
-            guideRect.sizeDelta = new Vector2(295f, 180f);
+            guideRect.anchoredPosition = new Vector2(22f, -22f);
+            guideRect.sizeDelta = new Vector2(305f, 186f);
 
             Image guideBg = guideObj.AddComponent<Image>();
-            guideBg.color = new Color(0.08f, 0.08f, 0.10f, 0.85f);
+            UITheme.ApplySlicedSprite(guideBg, spPanelParchment, new Color(1f, 1f, 1f, 0.96f));
+            var guideShadow = guideObj.AddComponent<Shadow>();
+            guideShadow.effectColor = new Color(UITheme.DarkEspresso.r, UITheme.DarkEspresso.g, UITheme.DarkEspresso.b, 0.55f);
+            guideShadow.effectDistance = new Vector2(2f, -3f);
+
+            if (spLeafAccent != null)
+            {
+                var leafGO = new GameObject("LeafAccent");
+                leafGO.transform.SetParent(guideObj.transform, false);
+                var lRT = leafGO.AddComponent<RectTransform>();
+                lRT.anchorMin = new Vector2(1f, 1f); lRT.anchorMax = new Vector2(1f, 1f);
+                lRT.pivot = new Vector2(0.5f, 0.5f);
+                lRT.anchoredPosition = new Vector2(-10f, -10f);
+                lRT.sizeDelta = new Vector2(26f, 26f);
+                lRT.localRotation = Quaternion.Euler(0f, 0f, -110f);
+                var lImg = leafGO.AddComponent<Image>();
+                lImg.sprite = spLeafAccent;
+                lImg.preserveAspect = true;
+                lImg.raycastTarget = false;
+            }
 
             GameObject guideTextObj = new GameObject("Text");
             guideTextObj.transform.SetParent(guideObj.transform, false);
             RectTransform guideTextRect = guideTextObj.AddComponent<RectTransform>();
             guideTextRect.anchorMin = Vector2.zero;
             guideTextRect.anchorMax = Vector2.one;
-            guideTextRect.offsetMin = new Vector2(12f, 8f);
-            guideTextRect.offsetMax = new Vector2(-12f, -8f);
+            guideTextRect.offsetMin = new Vector2(14f, 10f);
+            guideTextRect.offsetMax = new Vector2(-14f, -10f);
             Text guideText = guideTextObj.AddComponent<Text>();
             guideText.font = defaultFont;
             guideText.fontSize = 11;
             guideText.lineSpacing = 1.15f;
-            guideText.color = new Color(0.92f, 0.92f, 0.95f);
+            guideText.color = UITheme.DarkEspresso;
             guideText.text = "<b>FARMING, INVENTORY & THE MERCHANT:</b>\n" +
                              "• <b>WASD</b>: Move character\n" +
                              "• <b>1 - 9 / Scroll</b>: Select Hotbar Slot\n" +
@@ -1046,11 +1067,14 @@ namespace FarmingSystem.Editor
             coinHudRect.anchorMin = new Vector2(1f, 1f);
             coinHudRect.anchorMax = new Vector2(1f, 1f);
             coinHudRect.pivot = new Vector2(1f, 1f);
-            coinHudRect.anchoredPosition = new Vector2(-25f, -118f);
-            coinHudRect.sizeDelta = new Vector2(220f, 36f);
+            coinHudRect.anchoredPosition = new Vector2(-24f, -120f);
+            coinHudRect.sizeDelta = new Vector2(230f, 38f);
 
             Image coinHudBg = coinHudObj.AddComponent<Image>();
-            coinHudBg.color = new Color(0.08f, 0.08f, 0.10f, 0.88f);
+            UITheme.ApplySlicedSprite(coinHudBg, spPanelWood, Color.white);
+            var coinShadow = coinHudObj.AddComponent<Shadow>();
+            coinShadow.effectColor = new Color(UITheme.DarkEspresso.r, UITheme.DarkEspresso.g, UITheme.DarkEspresso.b, 0.55f);
+            coinShadow.effectDistance = new Vector2(0f, -2f);
 
             // Coin Icon
             GameObject coinIconObj = new GameObject("CoinIcon");
@@ -1059,7 +1083,7 @@ namespace FarmingSystem.Editor
             coinIconRect.anchorMin = new Vector2(0f, 0.5f);
             coinIconRect.anchorMax = new Vector2(0f, 0.5f);
             coinIconRect.pivot = new Vector2(0f, 0.5f);
-            coinIconRect.anchoredPosition = new Vector2(10f, 0f);
+            coinIconRect.anchoredPosition = new Vector2(12f, 0f);
             coinIconRect.sizeDelta = new Vector2(24f, 24f);
 
             Image coinIconImg = coinIconObj.AddComponent<Image>();
@@ -1072,16 +1096,17 @@ namespace FarmingSystem.Editor
             RectTransform coinBalanceRect = coinBalanceObj.AddComponent<RectTransform>();
             coinBalanceRect.anchorMin = new Vector2(0f, 0f);
             coinBalanceRect.anchorMax = new Vector2(1f, 1f);
-            coinBalanceRect.offsetMin = new Vector2(40f, 0f);
-            coinBalanceRect.offsetMax = new Vector2(-12f, 0f);
+            coinBalanceRect.offsetMin = new Vector2(42f, 0f);
+            coinBalanceRect.offsetMax = new Vector2(-14f, 0f);
 
             Text coinBalanceText = coinBalanceObj.AddComponent<Text>();
             coinBalanceText.font = defaultFont;
             coinBalanceText.fontSize = 16;
             coinBalanceText.fontStyle = FontStyle.Bold;
             coinBalanceText.alignment = TextAnchor.MiddleRight;
-            coinBalanceText.color = new Color(1.0f, 0.88f, 0.32f);
+            coinBalanceText.color = UITheme.HarvestGoldLight;
             coinBalanceText.text = "100 G";
+            UITheme.AddTextShadow(coinBalanceObj, 1f, -1f, 0.85f);
 
             CoinHUD coinHUDComp = coinHudObj.AddComponent<CoinHUD>();
             SerializedObject coinHudSo = new SerializedObject(coinHUDComp);
@@ -1089,6 +1114,11 @@ namespace FarmingSystem.Editor
             coinHudSo.FindProperty("coinIcon").objectReferenceValue = coinIconImg;
             coinHudSo.FindProperty("pulseTarget").objectReferenceValue = coinHudObj.transform;
             coinHudSo.ApplyModifiedProperties();
+
+            // ─────────────────────────────────────────────────────────────────
+            // 11b. Restyle Scene-Baked HUDs (DayHUD, NotificationBanner, ConfirmDialog)
+            // ─────────────────────────────────────────────────────────────────
+            RestyleExistingSceneHUDs(canvasObj, spPanelWood, spPanelParchment, spHeaderWood, spBtnChunky, defaultFont);
 
             // ─────────────────────────────────────────────────────────────────
             // 12. Street Vendor Selling Modal Interface
@@ -1102,7 +1132,7 @@ namespace FarmingSystem.Editor
             vendorModalRect.offsetMax = Vector2.zero;
 
             Image modalScrim = vendorModalObj.AddComponent<Image>();
-            modalScrim.color = new Color(0f, 0f, 0f, 0.65f);
+            modalScrim.color = UITheme.ScrimBackdrop;
 
             // Vendor Window Frame
             GameObject vendorBoxObj = new GameObject("VendorWindow");
@@ -1111,13 +1141,10 @@ namespace FarmingSystem.Editor
             vendorBoxRect.anchorMin = new Vector2(0.5f, 0.5f);
             vendorBoxRect.anchorMax = new Vector2(0.5f, 0.5f);
             vendorBoxRect.pivot = new Vector2(0.5f, 0.5f);
-            vendorBoxRect.sizeDelta = new Vector2(860f, 530f);
+            vendorBoxRect.sizeDelta = new Vector2(870f, 540f);
 
             Image vendorBoxBg = vendorBoxObj.AddComponent<Image>();
-            vendorBoxBg.color = new Color(0.10f, 0.10f, 0.13f, 0.98f);
-            var vendorOutline = vendorBoxObj.AddComponent<Outline>();
-            vendorOutline.effectColor = new Color(0.40f, 0.38f, 0.30f, 1f);
-            vendorOutline.effectDistance = new Vector2(2f, -2f);
+            UITheme.ApplySlicedSprite(vendorBoxBg, spPanelWood, Color.white);
 
             // Title Bar
             GameObject vendorTitleObj = new GameObject("TitleBar");
@@ -1126,11 +1153,11 @@ namespace FarmingSystem.Editor
             vTitleRect.anchorMin = new Vector2(0f, 1f);
             vTitleRect.anchorMax = new Vector2(1f, 1f);
             vTitleRect.pivot = new Vector2(0.5f, 1f);
-            vTitleRect.anchoredPosition = new Vector2(0f, 0f);
-            vTitleRect.sizeDelta = new Vector2(0f, 55f);
+            vTitleRect.anchoredPosition = new Vector2(0f, -8f);
+            vTitleRect.sizeDelta = new Vector2(-16f, 54f);
 
             Image titleBg = vendorTitleObj.AddComponent<Image>();
-            titleBg.color = new Color(0.14f, 0.14f, 0.18f, 0.95f);
+            UITheme.ApplySlicedSprite(titleBg, spHeaderWood, Color.white);
 
             // Title Text
             GameObject vtTextObj = new GameObject("TitleText");
@@ -1145,8 +1172,9 @@ namespace FarmingSystem.Editor
             vtText.fontSize = 18;
             vtText.fontStyle = FontStyle.Bold;
             vtText.alignment = TextAnchor.MiddleLeft;
-            vtText.color = new Color(1.0f, 0.88f, 0.35f);
+            vtText.color = UITheme.HarvestGoldLight;
             vtText.text = "THE MERCHANT";
+            UITheme.AddTextShadow(vtTextObj, 1.5f, -1.5f, 0.85f);
 
             // Tab 1: BUY SEEDS
             GameObject buyTabObj = new GameObject("BuyTabButton");
@@ -1156,12 +1184,14 @@ namespace FarmingSystem.Editor
             buyTabRect.anchorMax = new Vector2(0f, 0.5f);
             buyTabRect.pivot = new Vector2(0f, 0.5f);
             buyTabRect.anchoredPosition = new Vector2(195f, 0f);
-            buyTabRect.sizeDelta = new Vector2(115f, 34f);
+            buyTabRect.sizeDelta = new Vector2(120f, 36f);
             Image buyTabBg = buyTabObj.AddComponent<Image>();
-            buyTabBg.color = new Color(0.28f, 0.42f, 0.65f, 1f);
+            UITheme.ApplySlicedSprite(buyTabBg, spBtnChunky, UITheme.ForestGreen);
             Button buyTabBtn = buyTabObj.AddComponent<Button>();
+            buyTabBtn.targetGraphic = buyTabBg;
             Text buyTabTxt = CreateButtonText(buyTabObj.transform, "BUY SEEDS", defaultFont, 12);
             buyTabTxt.fontStyle = FontStyle.Bold;
+            buyTabTxt.color = UITheme.ParchmentCream;
 
             // Tab 2: SELL CROPS
             GameObject sellTabObj = new GameObject("SellTabButton");
@@ -1170,13 +1200,15 @@ namespace FarmingSystem.Editor
             sellTabRect.anchorMin = new Vector2(0f, 0.5f);
             sellTabRect.anchorMax = new Vector2(0f, 0.5f);
             sellTabRect.pivot = new Vector2(0f, 0.5f);
-            sellTabRect.anchoredPosition = new Vector2(320f, 0f);
-            sellTabRect.sizeDelta = new Vector2(115f, 34f);
+            sellTabRect.anchoredPosition = new Vector2(324f, 0f);
+            sellTabRect.sizeDelta = new Vector2(120f, 36f);
             Image sellTabBg = sellTabObj.AddComponent<Image>();
-            sellTabBg.color = new Color(0.12f, 0.14f, 0.18f, 0.9f);
+            UITheme.ApplySlicedSprite(sellTabBg, spBtnChunky, UITheme.WoodInset);
             Button sellTabBtn = sellTabObj.AddComponent<Button>();
+            sellTabBtn.targetGraphic = sellTabBg;
             Text sellTabTxt = CreateButtonText(sellTabObj.transform, "SELL CROPS", defaultFont, 12);
             sellTabTxt.fontStyle = FontStyle.Bold;
+            sellTabTxt.color = UITheme.ParchmentBeige;
 
             // Player Coin Balance in Header
             GameObject headerCoinsObj = new GameObject("HeaderCoins");
@@ -1192,8 +1224,9 @@ namespace FarmingSystem.Editor
             headerCoinsText.fontSize = 15;
             headerCoinsText.fontStyle = FontStyle.Bold;
             headerCoinsText.alignment = TextAnchor.MiddleRight;
-            headerCoinsText.color = new Color(1.0f, 0.88f, 0.35f);
+            headerCoinsText.color = UITheme.HarvestGoldLight;
             headerCoinsText.text = "100 G";
+            UITheme.AddTextShadow(headerCoinsObj, 1f, -1f, 0.85f);
 
             // Close Button [X]
             GameObject vCloseBtnObj = new GameObject("CloseButton");
@@ -1202,13 +1235,15 @@ namespace FarmingSystem.Editor
             vCloseBtnRect.anchorMin = new Vector2(1f, 0.5f);
             vCloseBtnRect.anchorMax = new Vector2(1f, 0.5f);
             vCloseBtnRect.pivot = new Vector2(1f, 0.5f);
-            vCloseBtnRect.anchoredPosition = new Vector2(-12f, 0f);
+            vCloseBtnRect.anchoredPosition = new Vector2(-10f, 0f);
             vCloseBtnRect.sizeDelta = new Vector2(36f, 36f);
 
             Image vCloseBtnBg = vCloseBtnObj.AddComponent<Image>();
-            vCloseBtnBg.color = new Color(0.35f, 0.12f, 0.12f, 0.9f);
+            UITheme.ApplySlicedSprite(vCloseBtnBg, spBtnChunky, UITheme.DangerRed);
             Button vendorCloseBtn = vCloseBtnObj.AddComponent<Button>();
-            CreateButtonText(vCloseBtnObj.transform, "X", defaultFont, 18);
+            vendorCloseBtn.targetGraphic = vCloseBtnBg;
+            UITheme.ConfigureButtonTransitions(vendorCloseBtn, UITheme.DangerRed);
+            CreateButtonText(vCloseBtnObj.transform, "X", defaultFont, 16);
 
             // ── Left Column: Eligible Crops / Seed Catalog List ───────────────
             GameObject leftListObj = new GameObject("CropsListArea");
@@ -1216,11 +1251,11 @@ namespace FarmingSystem.Editor
             RectTransform leftListRect = leftListObj.AddComponent<RectTransform>();
             leftListRect.anchorMin = new Vector2(0f, 0f);
             leftListRect.anchorMax = new Vector2(0.53f, 1f);
-            leftListRect.offsetMin = new Vector2(16f, 16f);
-            leftListRect.offsetMax = new Vector2(-8f, -65f);
+            leftListRect.offsetMin = new Vector2(18f, 18f);
+            leftListRect.offsetMax = new Vector2(-8f, -70f);
 
             Image leftBg = leftListObj.AddComponent<Image>();
-            leftBg.color = new Color(0.06f, 0.06f, 0.08f, 0.9f);
+            UITheme.ApplySlicedSprite(leftBg, spPanelInset, Color.white);
 
             // Left Header: Title
             GameObject listHeaderObj = new GameObject("ListHeader");
@@ -1229,13 +1264,13 @@ namespace FarmingSystem.Editor
             lhRect.anchorMin = new Vector2(0f, 1f);
             lhRect.anchorMax = new Vector2(1f, 1f);
             lhRect.pivot = new Vector2(0f, 1f);
-            lhRect.anchoredPosition = new Vector2(10f, -6f);
-            lhRect.sizeDelta = new Vector2(-100f, 20f);
+            lhRect.anchoredPosition = new Vector2(12f, -8f);
+            lhRect.sizeDelta = new Vector2(-104f, 20f);
             Text lhText = listHeaderObj.AddComponent<Text>();
             lhText.font = defaultFont;
             lhText.fontSize = 12;
             lhText.fontStyle = FontStyle.Bold;
-            lhText.color = new Color(0.85f, 0.88f, 0.95f);
+            lhText.color = UITheme.ParchmentCream;
             lhText.text = "ROTATING SEED CATALOG";
 
             // Live Timer Text
@@ -1245,13 +1280,13 @@ namespace FarmingSystem.Editor
             tmRect.anchorMin = new Vector2(0f, 1f);
             tmRect.anchorMax = new Vector2(1f, 1f);
             tmRect.pivot = new Vector2(0f, 1f);
-            tmRect.anchoredPosition = new Vector2(10f, -26f);
-            tmRect.sizeDelta = new Vector2(-100f, 18f);
+            tmRect.anchoredPosition = new Vector2(12f, -27f);
+            tmRect.sizeDelta = new Vector2(-104f, 18f);
             Text timerText = timerObj.AddComponent<Text>();
             timerText.font = defaultFont;
             timerText.fontSize = 11;
             timerText.fontStyle = FontStyle.Bold;
-            timerText.color = new Color(1.0f, 0.88f, 0.35f);
+            timerText.color = UITheme.HarvestGoldLight;
             timerText.text = "⏱ Restocks In: 02:00";
 
             // Reroll/Restock button (pill)
@@ -1262,10 +1297,12 @@ namespace FarmingSystem.Editor
             rrRect.anchorMax = new Vector2(1f, 1f);
             rrRect.pivot = new Vector2(1f, 1f);
             rrRect.anchoredPosition = new Vector2(-10f, -8f);
-            rrRect.sizeDelta = new Vector2(78f, 24f);
+            rrRect.sizeDelta = new Vector2(82f, 26f);
             Image rrBg = rerollObj.AddComponent<Image>();
-            rrBg.color = new Color(0.22f, 0.28f, 0.40f);
+            UITheme.ApplySlicedSprite(rrBg, spBtnChunky, UITheme.WoodWarm);
             Button rerollBtn = rerollObj.AddComponent<Button>();
+            rerollBtn.targetGraphic = rrBg;
+            UITheme.ConfigureButtonTransitions(rerollBtn, UITheme.WoodWarm);
             Text rrTxt = CreateButtonText(rerollObj.transform, "⟳ Restock", defaultFont, 10);
             rrTxt.fontStyle = FontStyle.Bold;
 
@@ -1275,8 +1312,8 @@ namespace FarmingSystem.Editor
             RectTransform rcRect = rowsContainerObj.AddComponent<RectTransform>();
             rcRect.anchorMin = new Vector2(0f, 0f);
             rcRect.anchorMax = new Vector2(1f, 1f);
-            rcRect.offsetMin = new Vector2(8f, 8f);
-            rcRect.offsetMax = new Vector2(-8f, -48f);
+            rcRect.offsetMin = new Vector2(10f, 10f);
+            rcRect.offsetMax = new Vector2(-10f, -50f);
 
             VerticalLayoutGroup rowsLayout = rowsContainerObj.AddComponent<VerticalLayoutGroup>();
             rowsLayout.spacing = 6f;
@@ -1305,7 +1342,7 @@ namespace FarmingSystem.Editor
             emptyText.fontSize = 15;
             emptyText.lineSpacing = 1.2f;
             emptyText.alignment = TextAnchor.MiddleCenter;
-            emptyText.color = new Color(0.6f, 0.6f, 0.65f);
+            emptyText.color = UITheme.ParchmentBeige;
             emptyText.text = "No sellable crops in inventory.\n\nHarvest some crops from the garden\nand bring them back to sell!";
             emptyStateObj.SetActive(false);
 
@@ -1315,11 +1352,11 @@ namespace FarmingSystem.Editor
             RectTransform rightSellRect = rightSellObj.AddComponent<RectTransform>();
             rightSellRect.anchorMin = new Vector2(0.53f, 0f);
             rightSellRect.anchorMax = new Vector2(1f, 1f);
-            rightSellRect.offsetMin = new Vector2(8f, 16f);
-            rightSellRect.offsetMax = new Vector2(-16f, -65f);
+            rightSellRect.offsetMin = new Vector2(8f, 18f);
+            rightSellRect.offsetMax = new Vector2(-18f, -70f);
 
             Image rightBg = rightSellObj.AddComponent<Image>();
-            rightBg.color = new Color(0.07f, 0.07f, 0.09f, 0.9f);
+            UITheme.ApplySlicedSprite(rightBg, spPanelInset, Color.white);
 
             // Selection Details Group Root
             GameObject selDetailsObj = new GameObject("SelectionDetailsGroup");
@@ -1330,18 +1367,18 @@ namespace FarmingSystem.Editor
             sdRect.offsetMin = Vector2.zero;
             sdRect.offsetMax = Vector2.zero;
 
-            // Selected Crop Preview Card (Top portion)
+            // Selected Crop Preview Card (Top portion - Warm Parchment)
             GameObject cropCardObj = new GameObject("CropCard");
             cropCardObj.transform.SetParent(selDetailsObj.transform, false);
             RectTransform ccRect = cropCardObj.AddComponent<RectTransform>();
             ccRect.anchorMin = new Vector2(0f, 1f);
             ccRect.anchorMax = new Vector2(1f, 1f);
             ccRect.pivot = new Vector2(0.5f, 1f);
-            ccRect.anchoredPosition = new Vector2(0f, -10f);
-            ccRect.sizeDelta = new Vector2(-24f, 120f);
+            ccRect.anchoredPosition = new Vector2(0f, -12f);
+            ccRect.sizeDelta = new Vector2(-24f, 122f);
 
             Image cropCardBg = cropCardObj.AddComponent<Image>();
-            cropCardBg.color = new Color(0.12f, 0.12f, 0.15f, 0.9f);
+            UITheme.ApplySlicedSprite(cropCardBg, spPanelParchment, Color.white);
 
             // Selected Icon (64x64)
             GameObject selIconObj = new GameObject("SelectedIcon");
@@ -1368,8 +1405,9 @@ namespace FarmingSystem.Editor
             selNameText.font = defaultFont;
             selNameText.fontSize = 16;
             selNameText.fontStyle = FontStyle.Bold;
-            selNameText.color = Color.white;
+            selNameText.color = UITheme.DarkEspresso;
             selNameText.text = "Turnip";
+            UITheme.AddTextShadow(selNameObj, 0.8f, -0.8f, 0.45f);
 
             // Selected Rarity Badge Text
             GameObject selRarityObj = new GameObject("SelectedRarity");
@@ -1384,8 +1422,9 @@ namespace FarmingSystem.Editor
             selRarityText.font = defaultFont;
             selRarityText.fontSize = 12;
             selRarityText.fontStyle = FontStyle.Bold;
-            selRarityText.color = Color.white;
+            selRarityText.color = UITheme.DarkEspresso;
             selRarityText.text = "[COMMON]";
+            UITheme.AddTextShadow(selRarityObj, 0.8f, -0.8f, 0.45f);
 
             // Selected Unit Price Text
             GameObject selUnitPriceObj = new GameObject("SelectedUnitPrice");
@@ -1400,7 +1439,7 @@ namespace FarmingSystem.Editor
             selUnitPriceText.font = defaultFont;
             selUnitPriceText.fontSize = 13;
             selUnitPriceText.fontStyle = FontStyle.Bold;
-            selUnitPriceText.color = new Color(1.0f, 0.88f, 0.35f);
+            selUnitPriceText.color = new Color(0.62f, 0.36f, 0.06f);
             selUnitPriceText.text = "Unit Price: 15 G";
 
             // Selected Owned Text
@@ -1415,7 +1454,7 @@ namespace FarmingSystem.Editor
             Text selOwnedText = selOwnedObj.AddComponent<Text>();
             selOwnedText.font = defaultFont;
             selOwnedText.fontSize = 13;
-            selOwnedText.color = new Color(0.8f, 0.82f, 0.88f);
+            selOwnedText.color = UITheme.DarkEspresso;
             selOwnedText.text = "Owned: 5";
 
             // Quantity Adjustment Section (Middle portion)
@@ -1453,10 +1492,12 @@ namespace FarmingSystem.Editor
             minusRect.anchorMax = new Vector2(0f, 0f);
             minusRect.pivot = new Vector2(0f, 0f);
             minusRect.anchoredPosition = new Vector2(0f, 10f);
-            minusRect.sizeDelta = new Vector2(38f, 32f);
+            minusRect.sizeDelta = new Vector2(38f, 34f);
             Image minusBg = minusBtnObj.AddComponent<Image>();
-            minusBg.color = new Color(0.22f, 0.22f, 0.28f);
+            UITheme.ApplySlicedSprite(minusBg, spBtnChunky, UITheme.WoodMedium);
             Button minusBtn = minusBtnObj.AddComponent<Button>();
+            minusBtn.targetGraphic = minusBg;
+            UITheme.ConfigureButtonTransitions(minusBtn, UITheme.WoodMedium);
             CreateButtonText(minusBtnObj.transform, "-", defaultFont, 18);
 
             // Plus Button [+]
@@ -1467,10 +1508,12 @@ namespace FarmingSystem.Editor
             plusRect.anchorMax = new Vector2(0f, 0f);
             plusRect.pivot = new Vector2(0f, 0f);
             plusRect.anchoredPosition = new Vector2(245f, 10f);
-            plusRect.sizeDelta = new Vector2(38f, 32f);
+            plusRect.sizeDelta = new Vector2(38f, 34f);
             Image plusBg = plusBtnObj.AddComponent<Image>();
-            plusBg.color = new Color(0.22f, 0.22f, 0.28f);
+            UITheme.ApplySlicedSprite(plusBg, spBtnChunky, UITheme.WoodMedium);
             Button plusBtn = plusBtnObj.AddComponent<Button>();
+            plusBtn.targetGraphic = plusBg;
+            UITheme.ConfigureButtonTransitions(plusBtn, UITheme.WoodMedium);
             CreateButtonText(plusBtnObj.transform, "+", defaultFont, 18);
 
             // Sell All Button [ALL]
@@ -1481,13 +1524,15 @@ namespace FarmingSystem.Editor
             sellAllRect.anchorMax = new Vector2(1f, 0f);
             sellAllRect.pivot = new Vector2(1f, 0f);
             sellAllRect.anchoredPosition = new Vector2(0f, 10f);
-            sellAllRect.sizeDelta = new Vector2(60f, 32f);
+            sellAllRect.sizeDelta = new Vector2(60f, 34f);
             Image sellAllBg = sellAllBtnObj.AddComponent<Image>();
-            sellAllBg.color = new Color(0.25f, 0.35f, 0.45f);
+            UITheme.ApplySlicedSprite(sellAllBg, spBtnChunky, UITheme.WoodWarm);
             Button sellAllBtn = sellAllBtnObj.AddComponent<Button>();
+            sellAllBtn.targetGraphic = sellAllBg;
+            UITheme.ConfigureButtonTransitions(sellAllBtn, UITheme.WoodWarm);
             CreateButtonText(sellAllBtnObj.transform, "ALL", defaultFont, 13);
 
-            // Quantity Slider (Refined, proportional track & slim handle)
+            // Quantity Slider (Refined, proportional track & chunky knob)
             GameObject sliderObj = new GameObject("QuantitySlider");
             sliderObj.transform.SetParent(qtySectionObj.transform, false);
             RectTransform sliderRect = sliderObj.AddComponent<RectTransform>();
@@ -1495,10 +1540,10 @@ namespace FarmingSystem.Editor
             sliderRect.anchorMax = new Vector2(0f, 0f);
             sliderRect.pivot = new Vector2(0f, 0f);
             sliderRect.anchoredPosition = new Vector2(46f, 19f);
-            sliderRect.sizeDelta = new Vector2(190f, 14f);
+            sliderRect.sizeDelta = new Vector2(190f, 16f);
 
             Image sliderBg = sliderObj.AddComponent<Image>();
-            sliderBg.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+            UITheme.ApplySlicedSprite(sliderBg, spPill, UITheme.WoodDark);
 
             // Fill Area
             GameObject fillAreaObj = new GameObject("Fill Area");
@@ -1506,15 +1551,15 @@ namespace FarmingSystem.Editor
             RectTransform faRect = fillAreaObj.AddComponent<RectTransform>();
             faRect.anchorMin = Vector2.zero;
             faRect.anchorMax = Vector2.one;
-            faRect.offsetMin = new Vector2(4f, 0f);
-            faRect.offsetMax = new Vector2(-4f, 0f);
+            faRect.offsetMin = new Vector2(4f, 3f);
+            faRect.offsetMax = new Vector2(-4f, -3f);
 
             GameObject fillObj = new GameObject("Fill");
             fillObj.transform.SetParent(fillAreaObj.transform, false);
             RectTransform fillRect = fillObj.AddComponent<RectTransform>();
             fillRect.sizeDelta = Vector2.zero;
             Image fillImg = fillObj.AddComponent<Image>();
-            fillImg.color = new Color(0.28f, 0.62f, 0.88f);
+            UITheme.ApplySlicedSprite(fillImg, spBarFill, UITheme.ForestGreenBright);
 
             // Handle Slide Area
             GameObject handleSlideArea = new GameObject("Handle Slide Area");
@@ -1522,16 +1567,17 @@ namespace FarmingSystem.Editor
             RectTransform hsaRect = handleSlideArea.AddComponent<RectTransform>();
             hsaRect.anchorMin = Vector2.zero;
             hsaRect.anchorMax = Vector2.one;
-            hsaRect.offsetMin = new Vector2(5f, 0f);
-            hsaRect.offsetMax = new Vector2(-5f, 0f);
+            hsaRect.offsetMin = new Vector2(8f, 0f);
+            hsaRect.offsetMax = new Vector2(-8f, 0f);
 
-            // Handle (Slim, sleek knob proportional to track)
+            // Handle
             GameObject handleObj = new GameObject("Handle");
             handleObj.transform.SetParent(handleSlideArea.transform, false);
             RectTransform hRect = handleObj.AddComponent<RectTransform>();
-            hRect.sizeDelta = new Vector2(10f, 16f);
+            hRect.sizeDelta = new Vector2(22f, 22f);
             Image handleImg = handleObj.AddComponent<Image>();
-            handleImg.color = new Color(1.0f, 0.90f, 0.60f);
+            if (spSliderKnob != null) handleImg.sprite = spSliderKnob;
+            handleImg.color = Color.white;
 
             Slider qSlider = sliderObj.AddComponent<Slider>();
             qSlider.fillRect = fillRect;
@@ -1576,10 +1622,12 @@ namespace FarmingSystem.Editor
             sbRect.anchorMax = new Vector2(1f, 0f);
             sbRect.pivot = new Vector2(0.5f, 0f);
             sbRect.anchoredPosition = new Vector2(0f, 32f);
-            sbRect.sizeDelta = new Vector2(0f, 42f);
+            sbRect.sizeDelta = new Vector2(0f, 44f);
             Image sellBtnBg = sellBtnObj.AddComponent<Image>();
-            sellBtnBg.color = new Color(0.18f, 0.55f, 0.28f);
+            UITheme.ApplySlicedSprite(sellBtnBg, spBtnChunky, UITheme.ForestGreen);
             Button confirmSellBtn = sellBtnObj.AddComponent<Button>();
+            confirmSellBtn.targetGraphic = sellBtnBg;
+            UITheme.ConfigureButtonTransitions(confirmSellBtn, UITheme.ForestGreen);
 
             GameObject sellBtnTextObj = new GameObject("Text");
             sellBtnTextObj.transform.SetParent(sellBtnObj.transform, false);
@@ -1666,10 +1714,11 @@ namespace FarmingSystem.Editor
 
             // Slot Background Frame
             Image frameImg = slotObj.AddComponent<Image>();
-            frameImg.sprite = slotFrame;
-            frameImg.type = Image.Type.Simple;
+            UITheme.ApplySlicedSprite(frameImg, slotFrame, Color.white);
 
             Button btn = slotObj.AddComponent<Button>();
+            btn.targetGraphic = frameImg;
+            UITheme.ConfigureButtonTransitions(btn, Color.white);
 
             // Item Icon
             GameObject iconObj = new GameObject("ItemIcon");
@@ -1692,7 +1741,7 @@ namespace FarmingSystem.Editor
             hlRect.anchorMax = Vector2.one;
             hlRect.sizeDelta = new Vector2(6f, 6f);
             Image hlImg = hlObj.AddComponent<Image>();
-            hlImg.sprite = slotSelected;
+            UITheme.ApplySlicedSprite(hlImg, slotSelected, Color.white);
             hlImg.enabled = false;
             hlImg.raycastTarget = false;
 
@@ -1776,8 +1825,10 @@ namespace FarmingSystem.Editor
             rowRect.sizeDelta = new Vector2(420f, 48f);
 
             Image rowBg = rowObj.AddComponent<Image>();
-            rowBg.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+            UITheme.ApplySlicedSprite(rowBg, UITheme.LoadRuntimeSprite("ui_button_chunky"), UITheme.WoodMedium);
             Button btn = rowObj.AddComponent<Button>();
+            btn.targetGraphic = rowBg;
+            UITheme.ConfigureButtonTransitions(btn, UITheme.WoodMedium);
 
             // Selection Highlight Frame
             GameObject hlObj = new GameObject("SelectionHighlight");
@@ -1787,7 +1838,7 @@ namespace FarmingSystem.Editor
             hlRect.anchorMax = Vector2.one;
             hlRect.sizeDelta = new Vector2(4f, 4f);
             Image hlImg = hlObj.AddComponent<Image>();
-            hlImg.sprite = slotSelected;
+            UITheme.ApplySlicedSprite(hlImg, slotSelected, Color.white);
             hlImg.enabled = false;
             hlImg.raycastTarget = false;
 
@@ -1883,6 +1934,116 @@ namespace FarmingSystem.Editor
 
             rowObj.SetActive(false);
             return rowComp;
+        }
+
+        private static void RestyleExistingSceneHUDs(
+            GameObject canvasObj, Sprite spPanelWood, Sprite spPanelParchment,
+            Sprite spHeaderWood, Sprite spBtnChunky, Font font)
+        {
+            if (canvasObj == null) return;
+
+            // 1. DayHUD (Top-Right)
+            Transform dayHud = canvasObj.transform.Find("DayHUD");
+            if (dayHud != null)
+            {
+                var bg = dayHud.GetComponent<Image>();
+                if (bg != null) UITheme.ApplySlicedSprite(bg, spPanelWood, Color.white);
+
+                var dayTxt = dayHud.Find("DayText")?.GetComponent<Text>();
+                if (dayTxt != null)
+                {
+                    dayTxt.color = UITheme.HarvestGoldLight;
+                    UITheme.AddTextShadow(dayTxt.gameObject, 1f, -1f, 0.85f);
+                }
+
+                var clockTxt = dayHud.Find("ClockText")?.GetComponent<Text>();
+                if (clockTxt != null)
+                {
+                    clockTxt.color = UITheme.ParchmentCream;
+                    UITheme.AddTextShadow(clockTxt.gameObject, 1f, -1f, 0.85f);
+                }
+
+                var lockedTxt = dayHud.Find("NextDayLockedText")?.GetComponent<Text>();
+                if (lockedTxt != null)
+                {
+                    lockedTxt.color = UITheme.DangerSoft;
+                }
+
+                var advBtn = dayHud.Find("AdvanceDayButton")?.GetComponent<Button>();
+                if (advBtn != null)
+                {
+                    var advImg = advBtn.GetComponent<Image>();
+                    if (advImg != null) UITheme.ApplySlicedSprite(advImg, spBtnChunky, UITheme.ForestGreen);
+                    advBtn.targetGraphic = advImg;
+                    UITheme.ConfigureButtonTransitions(advBtn, UITheme.ForestGreen);
+                    var advTxt = advBtn.GetComponentInChildren<Text>();
+                    if (advTxt != null) advTxt.color = UITheme.ParchmentCream;
+                }
+            }
+
+            // 2. NotificationBanner
+            Transform notifPanel = canvasObj.transform.Find("NotificationBanner");
+            if (notifPanel != null)
+            {
+                var bg = notifPanel.GetComponent<Image>();
+                if (bg != null) UITheme.ApplySlicedSprite(bg, spPanelWood, new Color(1f, 1f, 1f, 0.96f));
+                var txt = notifPanel.Find("Text")?.GetComponent<Text>();
+                if (txt != null)
+                {
+                    txt.color = UITheme.ParchmentCream;
+                    UITheme.AddTextShadow(txt.gameObject, 1f, -1f, 0.85f);
+                }
+            }
+
+            // 3. ConfirmDialog
+            Transform confirmDialog = canvasObj.transform.Find("ConfirmDialog");
+            if (confirmDialog != null)
+            {
+                var scrim = confirmDialog.GetComponent<Image>();
+                if (scrim != null) scrim.color = UITheme.ScrimBackdrop;
+
+                Transform dialogBox = confirmDialog.Find("DialogBox");
+                if (dialogBox != null)
+                {
+                    var boxImg = dialogBox.GetComponent<Image>();
+                    if (boxImg != null) UITheme.ApplySlicedSprite(boxImg, spPanelWood, Color.white);
+
+                    var titleTxt = dialogBox.Find("TitleText")?.GetComponent<Text>();
+                    if (titleTxt != null)
+                    {
+                        titleTxt.color = UITheme.HarvestGoldLight;
+                        UITheme.AddTextShadow(titleTxt.gameObject, 1.2f, -1.2f, 0.85f);
+                    }
+
+                    var bodyTxt = dialogBox.Find("BodyText")?.GetComponent<Text>();
+                    if (bodyTxt != null)
+                    {
+                        bodyTxt.color = UITheme.ParchmentCream;
+                    }
+
+                    var yesBtn = dialogBox.Find("YesButton")?.GetComponent<Button>();
+                    if (yesBtn != null)
+                    {
+                        var yImg = yesBtn.GetComponent<Image>();
+                        if (yImg != null) UITheme.ApplySlicedSprite(yImg, spBtnChunky, UITheme.ForestGreen);
+                        yesBtn.targetGraphic = yImg;
+                        UITheme.ConfigureButtonTransitions(yesBtn, UITheme.ForestGreen);
+                        var yTxt = yesBtn.GetComponentInChildren<Text>();
+                        if (yTxt != null) yTxt.color = UITheme.ParchmentCream;
+                    }
+
+                    var noBtn = dialogBox.Find("NoButton")?.GetComponent<Button>();
+                    if (noBtn != null)
+                    {
+                        var nImg = noBtn.GetComponent<Image>();
+                        if (nImg != null) UITheme.ApplySlicedSprite(nImg, spBtnChunky, UITheme.DangerRed);
+                        noBtn.targetGraphic = nImg;
+                        UITheme.ConfigureButtonTransitions(noBtn, UITheme.DangerRed);
+                        var nTxt = noBtn.GetComponentInChildren<Text>();
+                        if (nTxt != null) nTxt.color = UITheme.ParchmentCream;
+                    }
+                }
+            }
         }
 
         private static Text CreateButtonText(Transform parent, string text, Font font, int fontSize)

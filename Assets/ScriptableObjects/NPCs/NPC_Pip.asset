@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e98ec6310270ce4ebc98697e8a5c9a2, type: 3}
+  m_Name: NPC_Pip
+  m_EditorClassIdentifier: 
+  npcName: Herbalist Pip
+  occupation: Village Botanist
+  personality: Curious, gentle, and fascinated by rare plants.
+  accentColor: {r: 0.38, g: 0.58, b: 0.44, a: 1}
+  firstMeetingLines:
+  - "Hi! I'm Pip. I study the wildflowers around Willowbrook. Your soil has a wonderful
+    earthy scent \u2014 it's ready for planting!"
+  dialogueEntries:
+  - category: 1
+    lines:
+    - Strawberries and Blueberries are a bit pricier than Turnips, but they're worth
+      every coin when The Merchant buys your harvest!
+  - category: 4
+    lines:
+    - If you ever plant something in the wrong spot, your Shovel can dig it right
+      up.
+  - category: 3
+    lines:
+    - I once saw a glowing Heavenly Fruit sprout in an old ledger illustration. I
+      wonder if anyone in Willowbrook will ever grow one...
+  opensGeneralStore: 0
+  shopButtonLabel: Browse General Store

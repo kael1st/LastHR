@@ -43,6 +43,10 @@ namespace FarmingSystem
         {
             if ((InventoryUI.Instance != null && InventoryUI.Instance.IsInventoryOpen) ||
                 (VendorUI.Instance != null && VendorUI.Instance.IsOpen) ||
+                (DialogueUI.Instance != null && DialogueUI.Instance.IsOpen) ||
+                (GeneralStoreUI.Instance != null && GeneralStoreUI.Instance.IsOpen) ||
+                (NoticeBoardUI.Instance != null && NoticeBoardUI.Instance.IsOpen) ||
+                (StorageUI.Instance != null && StorageUI.Instance.IsOpen) ||
                 (QuotaManager.Instance != null && QuotaManager.Instance.IsGameOver))
             {
                 if (currentTargetPlot != null)
