@@ -44,6 +44,7 @@ namespace FarmingSystem
 
         [Header("Shop Integration (Optional)")]
         public bool opensGeneralStore = false;
+        public bool opensMerchantShop = false;
         public string shopButtonLabel = "Browse General Store";
 
         public static string GetCategoryLabel(DialogueCategory cat)

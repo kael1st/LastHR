@@ -33,14 +33,14 @@ public static class CharacterSetupEditor
             if (importer != null)
             {
                 importer.textureType          = TextureImporterType.Sprite;
-                importer.spritePixelsPerUnit  = 32;
+                importer.spritePixelsPerUnit  = 64;
                 importer.filterMode           = FilterMode.Point;
                 importer.textureCompression   = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
                 count++;
             }
         }
-        Debug.Log($"<color=cyan>[CharacterSetup] Configured {count} character textures (32 PPU, Point filter).</color>");
+        Debug.Log($"<color=cyan>[CharacterSetup] Configured {count} character textures (64 PPU, Point filter).</color>");
     }
 
     [MenuItem("Character/2 – Apply Character To Player")]

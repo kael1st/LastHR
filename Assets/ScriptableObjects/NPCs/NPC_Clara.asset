@@ -18,14 +18,15 @@ MonoBehaviour:
   accentColor: {r: 0.24, g: 0.45, b: 0.28, a: 1}
   firstMeetingLines:
   - Oh, hello! You're the new farmer from the west cottage, aren't you? I'm Clara!
-  - I keep the General Store stocked with reliable Turnip, Carrot, and Strawberry
-    seeds every single day.
-  - Whenever you're ready to buy seeds, just talk to me or step up to my shop counter!
+  - I run the General Store and handle the village market—I stock rotating seeds
+    every 2 minutes and buy all your harvested crops for gold!
+  - Whenever you're ready to buy seeds or sell your harvest, just talk to me or
+    step up to my shop counter for starter seeds!
   dialogueEntries:
   - category: 1
     lines:
-    - I always carry starter seeds at steady prices. If you want to sell your harvested
-      crops for gold, take them to The Merchant's stall in the square!
+    - I rotate fresh and rare seed stock every 2 minutes, and I'll buy any harvested
+      crops you bring me for gold! You can also grab steady starter seeds at my counter.
   - category: 0
     lines:
     - I've been sorting seed packets since dawn. Nothing beats the smell of fresh
@@ -38,5 +39,6 @@ MonoBehaviour:
     lines:
     - Check the Notice Board in the Village Square if you ever lose track of your
       Syndicate Quota deadline!
-  opensGeneralStore: 1
-  shopButtonLabel: Open General Store
+  opensGeneralStore: 0
+  opensMerchantShop: 1
+  shopButtonLabel: Open Merchant Shop

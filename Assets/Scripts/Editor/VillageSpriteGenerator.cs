@@ -143,9 +143,14 @@ namespace FarmingSystem.Editor
             Debug.Log("<color=green>[VillageSpriteGenerator] Generated all cartoonish 2D village & NPC sprites in Assets/Resources/Village/</color>");
         }
 
-        private static void SaveSprite(Texture2D tex, string name, float ppu = 64f, FilterMode filter = FilterMode.Bilinear)
+        private static void SaveSprite(Texture2D tex, string name, float ppu = 64f, FilterMode filter = FilterMode.Point)
         {
             string path = $"{OUTPUT_DIR}/{name}.png";
+            if (File.Exists(path))
+            {
+                Object.DestroyImmediate(tex);
+                return;
+            }
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
 

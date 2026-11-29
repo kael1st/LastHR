@@ -84,10 +84,15 @@ namespace FarmingSystem.Editor
             Sprite watchSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{SPRITES_PATH}/pocket_watch.png");
             Sprite coinSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{SPRITES_PATH}/coin_icon.png");
 
-            Sprite animeCs1 = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_1_arrival.jpg");
-            Sprite animeCs2 = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_2_farming.jpg");
-            Sprite animeCs3 = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_3_merchant.jpg");
-            Sprite animeCs4 = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_4_quota.jpg");
+            Sprite animeCs1 = EnsureSpriteImport("Assets/Sprites/Cutscene/cutscene_1_arrival.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_1_arrival.jpg");
+            Sprite animeCs2 = EnsureSpriteImport("Assets/Sprites/Cutscene/cutscene_2_farming.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_2_farming.jpg");
+            Sprite animeCs3 = EnsureSpriteImport("Assets/Sprites/Cutscene/cutscene_3_merchant.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_3_merchant.jpg");
+            Sprite animeCs4 = EnsureSpriteImport("Assets/Sprites/Cutscene/cutscene_4_quota.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Cutscene/cutscene_4_quota.jpg");
+
+            Sprite menuKeyArt = EnsureSpriteImport("Assets/Sprites/Menu/main_menu_key_art.png");
+            Sprite menuLogo = EnsureSpriteImport("Assets/Sprites/Menu/last_harvest_logo.png");
+            Sprite roundedRect = EnsureNineSlicedSprite("Assets/Sprites/Menu/ui_rounded_rect.png", 16);
+            Sprite roundedBorder = EnsureNineSlicedSprite("Assets/Sprites/Menu/ui_rounded_border.png", 16);
 
             // 1. Camera
             GameObject camObj = GameObject.Find("Main Camera");
@@ -149,7 +154,13 @@ namespace FarmingSystem.Editor
             bgRT.anchorMin = Vector2.zero; bgRT.anchorMax = Vector2.one;
             bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
             var bgImg = bgObj.AddComponent<Image>();
-            if (shot3 != null)
+            if (menuKeyArt != null)
+            {
+                bgImg.sprite = menuKeyArt;
+                bgImg.preserveAspect = false;
+                bgImg.color = Color.white;
+            }
+            else if (shot3 != null)
             {
                 bgImg.sprite = shot3;
                 bgImg.color = new Color(0.55f, 0.48f, 0.40f, 0.92f);
@@ -159,14 +170,16 @@ namespace FarmingSystem.Editor
                 bgImg.color = new Color(0.14f, 0.10f, 0.07f, 1f);
             }
 
-            // Warm twilight vignette overlay
+            // Subtle warm atmospheric overlay
             GameObject vigObj = new GameObject("Vignette");
             vigObj.transform.SetParent(bgObj.transform, false);
             var vigRT = vigObj.AddComponent<RectTransform>();
             vigRT.anchorMin = Vector2.zero; vigRT.anchorMax = Vector2.one;
             vigRT.offsetMin = vigRT.offsetMax = Vector2.zero;
             var vigImg = vigObj.AddComponent<Image>();
-            vigImg.color = new Color(0.10f, 0.06f, 0.04f, 0.68f);
+            vigImg.color = menuKeyArt != null
+                ? new Color(0.08f, 0.05f, 0.03f, 0.08f)
+                : new Color(0.10f, 0.06f, 0.04f, 0.68f);
 
             // ── Main Menu Root Panel ──
             GameObject menuPanelObj = new GameObject("MenuRootPanel");
@@ -175,115 +188,147 @@ namespace FarmingSystem.Editor
             mpRT.anchorMin = Vector2.zero; mpRT.anchorMax = Vector2.one;
             mpRT.offsetMin = mpRT.offsetMax = Vector2.zero;
 
-            // Wooden Title Plaque
-            GameObject plaqueObj = new GameObject("TitlePlaque");
-            plaqueObj.transform.SetParent(menuPanelObj.transform, false);
-            var pqRT = plaqueObj.AddComponent<RectTransform>();
-            pqRT.anchorMin = new Vector2(0.5f, 0.74f);
-            pqRT.anchorMax = new Vector2(0.5f, 0.74f);
-            pqRT.pivot = new Vector2(0.5f, 0.5f);
-            pqRT.anchoredPosition = Vector2.zero;
-            pqRT.sizeDelta = new Vector2(720f, 165f);
-            var pqImg = plaqueObj.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(pqImg, spPanelWood, Color.white);
+            // Left Vertical Sidebar (inspired by clean dark indie sidebar layout)
+            GameObject sidebarObj = new GameObject("SidebarPanel");
+            sidebarObj.transform.SetParent(menuPanelObj.transform, false);
+            var sbLeftRT = sidebarObj.AddComponent<RectTransform>();
+            sbLeftRT.anchorMin = new Vector2(0f, 0f);
+            sbLeftRT.anchorMax = new Vector2(0.30f, 1f);
+            sbLeftRT.offsetMin = sbLeftRT.offsetMax = Vector2.zero;
+            var sbLeftImg = sidebarObj.AddComponent<Image>();
+            sbLeftImg.color = new Color(0.105f, 0.100f, 0.118f, 0.94f);
 
-            if (spLeafAccent != null)
+            // Subtle golden-amber accent hairline on right edge of sidebar
+            GameObject accentLineObj = new GameObject("SidebarAccentLine");
+            accentLineObj.transform.SetParent(sidebarObj.transform, false);
+            var alRT = accentLineObj.AddComponent<RectTransform>();
+            alRT.anchorMin = new Vector2(1f, 0f);
+            alRT.anchorMax = new Vector2(1f, 1f);
+            alRT.pivot = new Vector2(1f, 0.5f);
+            alRT.anchoredPosition = Vector2.zero;
+            alRT.sizeDelta = new Vector2(2f, 0f);
+            var alImg = accentLineObj.AddComponent<Image>();
+            alImg.color = new Color(0.86f, 0.64f, 0.24f, 0.45f);
+            alImg.raycastTarget = false;
+
+            // Creative "LAST HARVEST" Logo Image (or fallback text if missing)
+            if (menuLogo != null)
             {
-                AddCornerLeaf(plaqueObj.transform, "LeafLeft", spLeafAccent, new Vector2(0f, 1f), new Vector2(18f, -14f), 42f, 25f);
-                AddCornerLeaf(plaqueObj.transform, "LeafRight", spLeafAccent, new Vector2(1f, 1f), new Vector2(-18f, -14f), 42f, -115f);
+                GameObject logoObj = new GameObject("GameLogo");
+                logoObj.transform.SetParent(sidebarObj.transform, false);
+                var lRT = logoObj.AddComponent<RectTransform>();
+                lRT.anchorMin = new Vector2(0.08f, 0.57f);
+                lRT.anchorMax = new Vector2(0.92f, 0.93f);
+                lRT.offsetMin = lRT.offsetMax = Vector2.zero;
+                var lImg = logoObj.AddComponent<Image>();
+                lImg.sprite = menuLogo;
+                lImg.preserveAspect = true;
+                lImg.raycastTarget = false;
+            }
+            else
+            {
+                GameObject titleObj = new GameObject("GameTitle");
+                titleObj.transform.SetParent(sidebarObj.transform, false);
+                var tRT = titleObj.AddComponent<RectTransform>();
+                tRT.anchorMin = new Vector2(0.06f, 0.65f);
+                tRT.anchorMax = new Vector2(0.94f, 0.90f);
+                tRT.offsetMin = tRT.offsetMax = Vector2.zero;
+                Text titleText = titleObj.AddComponent<Text>();
+                titleText.font = defaultFont;
+                titleText.fontSize = 54;
+                titleText.fontStyle = FontStyle.Bold;
+                titleText.alignment = TextAnchor.MiddleCenter;
+                titleText.color = UITheme.HarvestGoldLight;
+                titleText.text = "LAST\nHARVEST";
+                UITheme.AddTextOutline(titleObj, 2.2f, 0.95f);
+                UITheme.AddTextShadow(titleObj, 4f, -4f, 0.90f);
             }
 
-            // Title Banner
-            GameObject titleObj = new GameObject("GameTitle");
-            titleObj.transform.SetParent(menuPanelObj.transform, false);
-            var tRT = titleObj.AddComponent<RectTransform>();
-            tRT.anchorMin = new Vector2(0.5f, 0.765f);
-            tRT.anchorMax = new Vector2(0.5f, 0.765f);
-            tRT.pivot = new Vector2(0.5f, 0.5f);
-            tRT.anchoredPosition = Vector2.zero;
-            tRT.sizeDelta = new Vector2(900f, 100f);
-            Text titleText = titleObj.AddComponent<Text>();
-            titleText.font = defaultFont;
-            titleText.fontSize = 66;
-            titleText.fontStyle = FontStyle.Bold;
-            titleText.alignment = TextAnchor.MiddleCenter;
-            titleText.color = UITheme.HarvestGoldLight;
-            titleText.text = "LAST HARVEST";
-            UITheme.AddTextOutline(titleObj, 2.2f, 0.95f);
-            UITheme.AddTextShadow(titleObj, 4f, -4f, 0.90f);
-
-            // Subtitle
+            // Subtitle below logo
             GameObject subObj = new GameObject("Subtitle");
-            subObj.transform.SetParent(menuPanelObj.transform, false);
+            subObj.transform.SetParent(sidebarObj.transform, false);
             var subRT = subObj.AddComponent<RectTransform>();
-            subRT.anchorMin = new Vector2(0.5f, 0.695f);
-            subRT.anchorMax = new Vector2(0.5f, 0.695f);
-            subRT.pivot = new Vector2(0.5f, 0.5f);
-            subRT.anchoredPosition = Vector2.zero;
-            subRT.sizeDelta = new Vector2(640f, 36f);
+            subRT.anchorMin = new Vector2(0.08f, 0.50f);
+            subRT.anchorMax = new Vector2(0.92f, 0.56f);
+            subRT.offsetMin = subRT.offsetMax = Vector2.zero;
             Text subText = subObj.AddComponent<Text>();
             subText.font = defaultFont;
-            subText.fontSize = 17;
+            subText.fontSize = 15;
             subText.fontStyle = FontStyle.Italic;
             subText.alignment = TextAnchor.MiddleCenter;
-            subText.color = UITheme.ParchmentCream;
-            subText.text = "A Survival Farming Story — Meet the Quota or Lose the Farm";
+            subText.color = new Color(0.90f, 0.84f, 0.70f, 0.85f);
+            subText.text = "A Survival Farming Story";
             UITheme.AddTextShadow(subObj, 1.5f, -1.5f, 0.85f);
 
-            // Buttons Container
+            // Buttons Container inside Sidebar
             GameObject btnContainer = new GameObject("ButtonContainer");
-            btnContainer.transform.SetParent(menuPanelObj.transform, false);
+            btnContainer.transform.SetParent(sidebarObj.transform, false);
             var bcRT = btnContainer.AddComponent<RectTransform>();
-            bcRT.anchorMin = new Vector2(0.5f, 0.40f);
-            bcRT.anchorMax = new Vector2(0.5f, 0.40f);
-            bcRT.pivot = new Vector2(0.5f, 0.5f);
-            bcRT.anchoredPosition = Vector2.zero;
-            bcRT.sizeDelta = new Vector2(360f, 230f);
+            bcRT.anchorMin = new Vector2(0.11f, 0.16f);
+            bcRT.anchorMax = new Vector2(0.89f, 0.48f);
+            bcRT.offsetMin = bcRT.offsetMax = Vector2.zero;
 
             var layout = btnContainer.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 16f;
-            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 14f;
+            layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = false;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
 
-            Button startBtn = CreateMenuButton(btnContainer.transform, "StartButton", "START GAME", UITheme.ForestGreen, defaultFont, 56f);
-            Button settingsBtn = CreateMenuButton(btnContainer.transform, "SettingsButton", "SETTINGS & CONTROLS", UITheme.WoodMedium, defaultFont, 50f);
-            Button quitBtn = CreateMenuButton(btnContainer.transform, "QuitButton", "QUIT GAME", UITheme.DangerRed, defaultFont, 50f);
+            Color normalBg = new Color(0.13f, 0.125f, 0.155f, 0.55f);
+            Color hoverGoldBg = new Color(0.84f, 0.57f, 0.16f, 0.90f);
+            Color normalBorder = new Color(0.62f, 0.58f, 0.52f, 0.35f);
+            Color hoverBorder = new Color(1.0f, 0.85f, 0.45f, 0.95f);
+            Color normalText = new Color(0.92f, 0.90f, 0.86f, 1f);
+            Color hoverText = Color.white;
 
-            // Version info footer
+            Button startBtn = CreateSleekSidebarButton(btnContainer.transform, "StartButton", "— ✦   START GAME   ✦ —", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 56f, 17);
+            Button settingsBtn = CreateSleekSidebarButton(btnContainer.transform, "SettingsButton", "◦   SETTINGS & CONTROLS   ◦", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 48f, 15);
+            Button quitBtn = CreateSleekSidebarButton(btnContainer.transform, "QuitButton", "—   EXIT   —", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 48f, 15);
+
+            // Version info footer inside Sidebar
             GameObject verObj = new GameObject("VersionFooter");
-            verObj.transform.SetParent(menuPanelObj.transform, false);
+            verObj.transform.SetParent(sidebarObj.transform, false);
             var vRT = verObj.AddComponent<RectTransform>();
-            vRT.anchorMin = new Vector2(0.5f, 0f);
-            vRT.anchorMax = new Vector2(0.5f, 0f);
-            vRT.pivot = new Vector2(0.5f, 0f);
-            vRT.anchoredPosition = new Vector2(0f, 20f);
-            vRT.sizeDelta = new Vector2(500f, 30f);
+            vRT.anchorMin = new Vector2(0.06f, 0.02f);
+            vRT.anchorMax = new Vector2(0.94f, 0.07f);
+            vRT.offsetMin = vRT.offsetMax = Vector2.zero;
             Text verText = verObj.AddComponent<Text>();
             verText.font = defaultFont;
             verText.fontSize = 12;
             verText.alignment = TextAnchor.MiddleCenter;
-            verText.color = UITheme.ParchmentBeige;
-            verText.text = "Last Harvest v1.2 — Quota Survival & Time Rewind Edition";
+            verText.color = new Color(0.68f, 0.64f, 0.58f, 0.80f);
+            verText.text = "Last Harvest v1.2 — Quota Survival Edition";
             UITheme.AddTextShadow(verObj, 1f, -1f, 0.8f);
 
-            // ── Settings Modal Panel ──
+            // ── Settings Modal Panel (Main Menu Dark & Harvest Gold Style) ──
             GameObject settingsPanelObj = new GameObject("SettingsPanel");
             settingsPanelObj.transform.SetParent(canvasObj.transform, false);
             var spRT = settingsPanelObj.AddComponent<RectTransform>();
             spRT.anchorMin = Vector2.zero; spRT.anchorMax = Vector2.one;
             spRT.offsetMin = spRT.offsetMax = Vector2.zero;
             var spBackdrop = settingsPanelObj.AddComponent<Image>();
-            spBackdrop.color = UITheme.ScrimBackdrop;
+            spBackdrop.color = new Color(0.04f, 0.04f, 0.06f, 0.82f);
 
             var sBoxObj = new GameObject("SettingsBox");
             sBoxObj.transform.SetParent(settingsPanelObj.transform, false);
             var sbRT = sBoxObj.AddComponent<RectTransform>();
             sbRT.anchorMin = new Vector2(0.5f, 0.5f); sbRT.anchorMax = new Vector2(0.5f, 0.5f);
             sbRT.pivot = new Vector2(0.5f, 0.5f);
-            sbRT.sizeDelta = new Vector2(640f, 540f);
+            sbRT.sizeDelta = new Vector2(650f, 540f);
             var sbImg = sBoxObj.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(sbImg, spPanelWood, Color.white);
+            UITheme.ApplySlicedSprite(sbImg, roundedRect, new Color(0.105f, 0.100f, 0.122f, 0.93f));
+
+            // Rounded Gold Border on SettingsBox
+            var sbBorderObj = new GameObject("Border");
+            sbBorderObj.transform.SetParent(sBoxObj.transform, false);
+            var sbbRT = sbBorderObj.AddComponent<RectTransform>();
+            sbbRT.anchorMin = Vector2.zero; sbbRT.anchorMax = Vector2.one;
+            sbbRT.offsetMin = sbbRT.offsetMax = Vector2.zero;
+            var sbbImg = sbBorderObj.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(sbbImg, roundedBorder, new Color(0.86f, 0.64f, 0.24f, 0.55f));
+            sbbImg.raycastTarget = false;
 
             // Settings Header
             var sHeadGO = new GameObject("Header");
@@ -291,144 +336,279 @@ namespace FarmingSystem.Editor
             var shRT = sHeadGO.AddComponent<RectTransform>();
             shRT.anchorMin = new Vector2(0f, 1f); shRT.anchorMax = new Vector2(1f, 1f);
             shRT.pivot = new Vector2(0.5f, 1f);
-            shRT.anchoredPosition = new Vector2(0f, -8f);
-            shRT.sizeDelta = new Vector2(-16f, 52f);
+            shRT.anchoredPosition = new Vector2(0f, -10f);
+            shRT.sizeDelta = new Vector2(-24f, 50f);
             var shImg = sHeadGO.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(shImg, spHeaderWood, Color.white);
-            var shTxt = CreateText(sHeadGO.transform, "SETTINGS & CONTROLS", Vector2.zero, Vector2.zero, defaultFont, 19, TextAnchor.MiddleCenter, UITheme.HarvestGoldLight, FontStyle.Bold);
+            UITheme.ApplySlicedSprite(shImg, roundedRect, new Color(0.16f, 0.15f, 0.19f, 0.85f));
+            var shTxt = CreateText(sHeadGO.transform, "— ✦   SETTINGS & CONTROLS   ✦ —", Vector2.zero, Vector2.zero, defaultFont, 18, TextAnchor.MiddleCenter, new Color(0.95f, 0.78f, 0.36f, 1f), FontStyle.Bold);
             shTxt.rectTransform.anchorMin = Vector2.zero; shTxt.rectTransform.anchorMax = Vector2.one;
             shTxt.rectTransform.offsetMin = shTxt.rectTransform.offsetMax = Vector2.zero;
             UITheme.AddTextShadow(shTxt.gameObject, 1.5f, -1.5f, 0.85f);
 
+            // Header bottom hairline
+            var shLineGO = new GameObject("HeaderAccent");
+            shLineGO.transform.SetParent(sHeadGO.transform, false);
+            var shlRT = shLineGO.AddComponent<RectTransform>();
+            shlRT.anchorMin = new Vector2(0.06f, 0f); shlRT.anchorMax = new Vector2(0.94f, 0f);
+            shlRT.pivot = new Vector2(0.5f, 0f);
+            shlRT.sizeDelta = new Vector2(0f, 1.5f);
+            var shlImg = shLineGO.AddComponent<Image>();
+            shlImg.color = new Color(0.86f, 0.64f, 0.24f, 0.45f);
+            shlImg.raycastTarget = false;
+
             // Volume Row
-            var volLabel = CreateText(sBoxObj.transform, "Master Volume:", new Vector2(44f, -86f), new Vector2(165f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, UITheme.ParchmentCream, FontStyle.Bold);
+            var volLabel = CreateText(sBoxObj.transform, "Master Volume", new Vector2(44f, -88f), new Vector2(165f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, new Color(0.92f, 0.90f, 0.86f, 1f), FontStyle.Bold);
             UITheme.AddTextShadow(volLabel.gameObject);
-            Slider volSlider = CreateSimpleSlider(sBoxObj.transform, new Vector2(220f, -86f), new Vector2(250f, 24f));
-            Text volTxt = CreateText(sBoxObj.transform, "100%", new Vector2(486f, -86f), new Vector2(80f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, UITheme.HarvestGoldLight, FontStyle.Bold);
+            Slider volSlider = CreateSleekSlider(sBoxObj.transform, new Vector2(220f, -88f), new Vector2(250f, 22f), roundedRect);
+            Text volTxt = CreateText(sBoxObj.transform, "100%", new Vector2(486f, -88f), new Vector2(80f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, new Color(0.95f, 0.78f, 0.36f, 1f), FontStyle.Bold);
             UITheme.AddTextShadow(volTxt.gameObject);
 
             // Fullscreen Row
-            var fsLabel = CreateText(sBoxObj.transform, "Fullscreen Mode:", new Vector2(44f, -130f), new Vector2(165f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, UITheme.ParchmentCream, FontStyle.Bold);
+            var fsLabel = CreateText(sBoxObj.transform, "Fullscreen Mode", new Vector2(44f, -132f), new Vector2(165f, 26f), defaultFont, 14, TextAnchor.MiddleLeft, new Color(0.92f, 0.90f, 0.86f, 1f), FontStyle.Bold);
             UITheme.AddTextShadow(fsLabel.gameObject);
-            Toggle fsToggle = CreateSimpleToggle(sBoxObj.transform, new Vector2(220f, -128f), new Vector2(30f, 30f));
+            Toggle fsToggle = CreateSleekToggle(sBoxObj.transform, new Vector2(220f, -130f), new Vector2(28f, 28f), roundedRect, roundedBorder);
 
-            // Controls Guide Card (Warm Parchment Card)
+            // Controls Guide Card (Sleek Dark Translucent Card)
             var ctrlCardGO = new GameObject("ControlsCard");
             ctrlCardGO.transform.SetParent(sBoxObj.transform, false);
             var ccRT = ctrlCardGO.AddComponent<RectTransform>();
             ccRT.anchorMin = new Vector2(0.5f, 0.5f); ccRT.anchorMax = new Vector2(0.5f, 0.5f);
             ccRT.pivot = new Vector2(0.5f, 0.5f);
-            ccRT.anchoredPosition = new Vector2(0f, -40f);
-            ccRT.sizeDelta = new Vector2(560f, 215f);
+            ccRT.anchoredPosition = new Vector2(0f, -38f);
+            ccRT.sizeDelta = new Vector2(566f, 218f);
             var ccImg = ctrlCardGO.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(ccImg, spPanelParchment, Color.white);
+            UITheme.ApplySlicedSprite(ccImg, roundedRect, new Color(0.07f, 0.068f, 0.085f, 0.72f));
+
+            var ccBorderObj = new GameObject("Border");
+            ccBorderObj.transform.SetParent(ctrlCardGO.transform, false);
+            var ccbRT = ccBorderObj.AddComponent<RectTransform>();
+            ccbRT.anchorMin = Vector2.zero; ccbRT.anchorMax = Vector2.one;
+            ccbRT.offsetMin = ccbRT.offsetMax = Vector2.zero;
+            var ccbImg = ccBorderObj.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(ccbImg, roundedBorder, new Color(0.55f, 0.52f, 0.48f, 0.35f));
+            ccbImg.raycastTarget = false;
 
             var guideTxt = CreateText(ctrlCardGO.transform,
-                "<b>HOW TO PLAY & SURVIVE:</b>\n\n" +
-                "• <b>WASD / Arrows</b>: Move Farmer\n" +
-                "• <b>1 - 9 / Scroll Wheel</b>: Select Tool or Seed from Hotbar\n" +
-                "• <b>Left Click</b>: Till soil (Hoe), Water crops, Plant seeds, Shovel ground\n" +
-                "• <b>[E]</b>: Talk to The Merchant (Buy seeds / Sell harvested crops)\n" +
-                "• <b>[T]</b> / Rest Button: Sleep & advance to next day (unlocked after 7:00 PM)\n" +
-                "• <b>Pocket Watch</b>: Rewind time back to yesterday\n" +
-                "• <b>Daily Quota</b>: Deliver coins before the deadline to prevent farm foreclosure!",
-                Vector2.zero, Vector2.zero, defaultFont, 12, TextAnchor.UpperLeft, UITheme.DarkEspresso
+                "<color=#F2C75C><b>HOW TO PLAY & SURVIVE</b></color>\n\n" +
+                "<color=#F2C75C>• <b>WASD / Arrows</b></color>  —  Move Farmer\n" +
+                "<color=#F2C75C>• <b>1 - 9 / Scroll</b></color>  —  Select Tool or Seed from Hotbar\n" +
+                "<color=#F2C75C>• <b>Left Click</b></color>  —  Till soil (Hoe), Water crops, Plant seeds, Shovel\n" +
+                "<color=#F2C75C>• <b>[E]</b></color>  —  Talk to Shopkeeper Clara (Buy seeds / Sell crops) & Villagers\n" +
+                "<color=#F2C75C>• <b>[T] / Bed</b></color>  —  Sleep & advance to next day (after 7:00 PM)\n" +
+                "<color=#F2C75C>• <b>Pocket Watch</b></color>  —  Rewind time back to yesterday\n" +
+                "<color=#F2C75C>• <b>Daily Quota</b></color>  —  Deliver coins before the deadline to keep your farm!",
+                Vector2.zero, Vector2.zero, defaultFont, 12, TextAnchor.UpperLeft, new Color(0.90f, 0.88f, 0.84f, 1f)
             );
-            guideTxt.lineSpacing = 1.25f;
+            guideTxt.lineSpacing = 1.28f;
             guideTxt.rectTransform.anchorMin = Vector2.zero; guideTxt.rectTransform.anchorMax = Vector2.one;
             guideTxt.rectTransform.offsetMin = new Vector2(20f, 14f);
             guideTxt.rectTransform.offsetMax = new Vector2(-20f, -14f);
 
-            // Settings Close Button
-            Button settingsCloseBtn = CreateMenuButton(sBoxObj.transform, "CloseBtn", "BACK TO MENU", UITheme.WoodWarm, defaultFont, 46f);
+            // Settings Close Button (Sleek Rounded with Hover Effect)
+            Button settingsCloseBtn = CreateSleekSidebarButton(sBoxObj.transform, "CloseBtn", "—   BACK TO MENU   —", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 46f, 15);
             var scbRT = settingsCloseBtn.GetComponent<RectTransform>();
             scbRT.anchorMin = new Vector2(0.5f, 0f); scbRT.anchorMax = new Vector2(0.5f, 0f);
             scbRT.pivot = new Vector2(0.5f, 0f);
             scbRT.anchoredPosition = new Vector2(0f, 22f);
-            scbRT.sizeDelta = new Vector2(230f, 46f);
+            scbRT.sizeDelta = new Vector2(240f, 46f);
 
             settingsPanelObj.SetActive(false);
 
-            // ── Opening Cutscene Panel ──
+            // ── Opening Cutscene Panel (Main Menu Dark & Harvest Gold Motion-Comic Style) ──
             GameObject cutscenePanelObj = new GameObject("OpeningCutscenePanel");
             cutscenePanelObj.transform.SetParent(canvasObj.transform, false);
             var cpRT = cutscenePanelObj.AddComponent<RectTransform>();
             cpRT.anchorMin = Vector2.zero; cpRT.anchorMax = Vector2.one;
             cpRT.offsetMin = cpRT.offsetMax = Vector2.zero;
             var cpBg = cutscenePanelObj.AddComponent<Image>();
-            cpBg.color = new Color(0.10f, 0.06f, 0.04f, 1f);
+            cpBg.color = new Color(0.045f, 0.042f, 0.058f, 0.96f);
 
             CanvasGroup csCG = cutscenePanelObj.AddComponent<CanvasGroup>();
 
-            // Slide Frame Box
+            // Slide Frame Box (Matches Main Menu SettingsBox dark translucent rounded card)
             var csBoxObj = new GameObject("SlideCard");
             csBoxObj.transform.SetParent(cutscenePanelObj.transform, false);
             var csbRT = csBoxObj.AddComponent<RectTransform>();
             csbRT.anchorMin = new Vector2(0.5f, 0.5f); csbRT.anchorMax = new Vector2(0.5f, 0.5f);
             csbRT.pivot = new Vector2(0.5f, 0.5f);
-            csbRT.sizeDelta = new Vector2(980f, 650f);
+            csbRT.sizeDelta = new Vector2(1060f, 700f);
             var csbImg = csBoxObj.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(csbImg, spPanelWood, Color.white);
+            UITheme.ApplySlicedSprite(csbImg, roundedRect, new Color(0.105f, 0.100f, 0.122f, 0.94f));
+            var csCardCG = csBoxObj.AddComponent<CanvasGroup>();
 
-            // Graphic Frame Inset
+            // Rounded Gold Border on SlideCard
+            var csBorderObj = new GameObject("Border");
+            csBorderObj.transform.SetParent(csBoxObj.transform, false);
+            var csbrRT = csBorderObj.AddComponent<RectTransform>();
+            csbrRT.anchorMin = Vector2.zero; csbrRT.anchorMax = Vector2.one;
+            csbrRT.offsetMin = csbrRT.offsetMax = Vector2.zero;
+            var csbrImg = csBorderObj.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(csbrImg, roundedBorder, new Color(0.86f, 0.64f, 0.24f, 0.58f));
+            csbrImg.raycastTarget = false;
+
+            // Comic Panel Viewport (clipped with RectMask2D for smooth Ken Burns pan/zoom)
             var imgFrameGO = new GameObject("SlideImageFrame");
             imgFrameGO.transform.SetParent(csBoxObj.transform, false);
             var ifRT = imgFrameGO.AddComponent<RectTransform>();
             ifRT.anchorMin = new Vector2(0.5f, 1f); ifRT.anchorMax = new Vector2(0.5f, 1f);
             ifRT.pivot = new Vector2(0.5f, 1f);
             ifRT.anchoredPosition = new Vector2(0f, -20f);
-            ifRT.sizeDelta = new Vector2(924f, 372f);
+            ifRT.sizeDelta = new Vector2(1008f, 430f);
             var ifImg = imgFrameGO.AddComponent<Image>();
-            UITheme.ApplySlicedSprite(ifImg, spPanelInset, Color.white);
+            UITheme.ApplySlicedSprite(ifImg, roundedRect, new Color(0.05f, 0.048f, 0.065f, 1f));
+            imgFrameGO.AddComponent<RectMask2D>();
 
-            // Graphic / Illustration Display
+            // Graphic / Illustration Display (oversized slightly for Ken Burns pan & zoom)
             var imgGO = new GameObject("SlideImage");
-            imgGO.transform.SetParent(csBoxObj.transform, false);
+            imgGO.transform.SetParent(imgFrameGO.transform, false);
             var iRT = imgGO.AddComponent<RectTransform>();
-            iRT.anchorMin = new Vector2(0.5f, 1f); iRT.anchorMax = new Vector2(0.5f, 1f);
-            iRT.pivot = new Vector2(0.5f, 1f);
-            iRT.anchoredPosition = new Vector2(0f, -28f);
-            iRT.sizeDelta = new Vector2(900f, 356f);
+            iRT.anchorMin = new Vector2(0.5f, 0.5f); iRT.anchorMax = new Vector2(0.5f, 0.5f);
+            iRT.pivot = new Vector2(0.5f, 0.5f);
+            iRT.anchoredPosition = Vector2.zero;
+            iRT.sizeDelta = new Vector2(1008f, 567f); // 16:9 inside clipped 1008x430 comic frame
             Image csImg = imgGO.AddComponent<Image>();
             csImg.preserveAspect = true;
-            if (shot1 != null) csImg.sprite = shot1;
+            if (animeCs1 != null) csImg.sprite = animeCs1;
+            else if (shot1 != null) csImg.sprite = shot1;
 
-            // Slide Title Text
-            var csTitleText = CreateText(csBoxObj.transform, "AN ISOLATED HORIZON", new Vector2(40f, -408f), new Vector2(880f, 32f), defaultFont, 21, TextAnchor.MiddleLeft, UITheme.HarvestGoldLight, FontStyle.Bold);
+            // Comic Impact Flash Overlay inside Frame
+            var flashGO = new GameObject("FlashOverlay");
+            flashGO.transform.SetParent(imgFrameGO.transform, false);
+            var flRT = flashGO.AddComponent<RectTransform>();
+            flRT.anchorMin = Vector2.zero; flRT.anchorMax = Vector2.one;
+            flRT.offsetMin = flRT.offsetMax = Vector2.zero;
+            var flashImg = flashGO.AddComponent<Image>();
+            flashImg.color = new Color(1f, 0.96f, 0.85f, 0f);
+            flashImg.raycastTarget = false;
+
+            // Crisp Comic Panel Border Overlay on Frame
+            var imgBorderGO = new GameObject("FrameBorder");
+            imgBorderGO.transform.SetParent(imgFrameGO.transform, false);
+            var ibRT = imgBorderGO.AddComponent<RectTransform>();
+            ibRT.anchorMin = Vector2.zero; ibRT.anchorMax = Vector2.one;
+            ibRT.offsetMin = ibRT.offsetMax = Vector2.zero;
+            var ibImg = imgBorderGO.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(ibImg, roundedBorder, new Color(0.86f, 0.64f, 0.24f, 0.72f));
+            ibImg.raycastTarget = false;
+
+            // Sleek Top-Left Scene Badge inside Comic Panel
+            var badgeGO = new GameObject("ChapterBadge");
+            badgeGO.transform.SetParent(imgFrameGO.transform, false);
+            var bgdRT = badgeGO.AddComponent<RectTransform>();
+            bgdRT.anchorMin = new Vector2(0f, 1f); bgdRT.anchorMax = new Vector2(0f, 1f);
+            bgdRT.pivot = new Vector2(0f, 1f);
+            bgdRT.anchoredPosition = new Vector2(14f, -12f);
+            bgdRT.sizeDelta = new Vector2(236f, 28f);
+            var bgdImg = badgeGO.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(bgdImg, roundedRect, new Color(0.08f, 0.075f, 0.095f, 0.84f));
+            var badgeBorder = new GameObject("Border");
+            badgeBorder.transform.SetParent(badgeGO.transform, false);
+            var bbRT = badgeBorder.AddComponent<RectTransform>();
+            bbRT.anchorMin = Vector2.zero; bbRT.anchorMax = Vector2.one;
+            bbRT.offsetMin = bbRT.offsetMax = Vector2.zero;
+            var bbImg = badgeBorder.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(bbImg, roundedBorder, new Color(0.86f, 0.64f, 0.24f, 0.55f));
+            bbImg.raycastTarget = false;
+            var csBadgeText = CreateText(badgeGO.transform, "SCENE 01  •  WILLOWBROOK", Vector2.zero, Vector2.zero, defaultFont, 11, TextAnchor.MiddleCenter, new Color(0.95f, 0.78f, 0.36f, 1f), FontStyle.Bold);
+            csBadgeText.rectTransform.anchorMin = Vector2.zero; csBadgeText.rectTransform.anchorMax = Vector2.one;
+            csBadgeText.rectTransform.offsetMin = csBadgeText.rectTransform.offsetMax = Vector2.zero;
+
+            // Narrative Caption Container
+            var captionContainer = new GameObject("CaptionArea");
+            captionContainer.transform.SetParent(csBoxObj.transform, false);
+            var capRT = captionContainer.AddComponent<RectTransform>();
+            capRT.anchorMin = new Vector2(0f, 0f); capRT.anchorMax = new Vector2(1f, 0f);
+            capRT.pivot = new Vector2(0.5f, 0f);
+            capRT.anchoredPosition = new Vector2(0f, 76f);
+            capRT.sizeDelta = new Vector2(-52f, 162f);
+
+            // Slide Title Text (Harvest Gold)
+            var csTitleText = CreateText(captionContainer.transform, "WELCOME TO WILLOWBROOK", new Vector2(0f, -4f), new Vector2(960f, 32f), defaultFont, 21, TextAnchor.MiddleLeft, new Color(0.95f, 0.78f, 0.36f, 1f), FontStyle.Bold);
             UITheme.AddTextShadow(csTitleText.gameObject, 1.5f, -1.5f, 0.85f);
 
+            // Animated Gold Accent Hairline below Title
+            var titleLineGO = new GameObject("TitleAccentLine");
+            titleLineGO.transform.SetParent(captionContainer.transform, false);
+            var tlRT = titleLineGO.AddComponent<RectTransform>();
+            tlRT.anchorMin = new Vector2(0f, 1f); tlRT.anchorMax = new Vector2(1f, 1f);
+            tlRT.pivot = new Vector2(0f, 1f);
+            tlRT.anchoredPosition = new Vector2(0f, -40f);
+            tlRT.sizeDelta = new Vector2(0f, 1.5f);
+            var tlImg = titleLineGO.AddComponent<Image>();
+            tlImg.color = new Color(0.86f, 0.64f, 0.24f, 0.55f);
+            tlImg.raycastTarget = false;
+
+            // Narrative Story Card (Dark Inset Card matching Settings ControlsCard)
+            var narrCardGO = new GameObject("NarrativeCard");
+            narrCardGO.transform.SetParent(captionContainer.transform, false);
+            var ncRT = narrCardGO.AddComponent<RectTransform>();
+            ncRT.anchorMin = new Vector2(0f, 0f); ncRT.anchorMax = new Vector2(1f, 1f);
+            ncRT.offsetMin = new Vector2(0f, 0f);
+            ncRT.offsetMax = new Vector2(0f, -50f);
+            var ncImg = narrCardGO.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(ncImg, roundedRect, new Color(0.07f, 0.068f, 0.085f, 0.72f));
+            var ncCG = narrCardGO.AddComponent<CanvasGroup>();
+
+            var ncBorderObj = new GameObject("Border");
+            ncBorderObj.transform.SetParent(narrCardGO.transform, false);
+            var ncbRT = ncBorderObj.AddComponent<RectTransform>();
+            ncbRT.anchorMin = Vector2.zero; ncbRT.anchorMax = Vector2.one;
+            ncbRT.offsetMin = ncbRT.offsetMax = Vector2.zero;
+            var ncbImg = ncBorderObj.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(ncbImg, roundedBorder, new Color(0.55f, 0.52f, 0.48f, 0.30f));
+            ncbImg.raycastTarget = false;
+
             // Narrative Story Text
-            var csNarrativeText = CreateText(csBoxObj.transform, "You arrive at a desolate farmstead...", new Vector2(40f, -446f), new Vector2(880f, 100f), defaultFont, 15, TextAnchor.UpperLeft, UITheme.ParchmentCream);
-            csNarrativeText.lineSpacing = 1.3f;
+            var csNarrativeText = CreateText(narrCardGO.transform, "You arrive at Willowbrook...", Vector2.zero, Vector2.zero, defaultFont, 16, TextAnchor.UpperLeft, new Color(0.92f, 0.90f, 0.86f, 1f));
+            csNarrativeText.lineSpacing = 1.35f;
+            csNarrativeText.rectTransform.anchorMin = Vector2.zero; csNarrativeText.rectTransform.anchorMax = Vector2.one;
+            csNarrativeText.rectTransform.offsetMin = new Vector2(18f, 12f);
+            csNarrativeText.rectTransform.offsetMax = new Vector2(-18f, -12f);
             UITheme.AddTextShadow(csNarrativeText.gameObject, 1f, -1f, 0.75f);
 
-            // Slide Counter Text
-            var csCounterText = CreateText(csBoxObj.transform, "1 / 5", new Vector2(40f, -575f), new Vector2(140f, 32f), defaultFont, 14, TextAnchor.MiddleLeft, UITheme.ParchmentBeige, FontStyle.Bold);
+            // Slide Counter Text (Bottom Left)
+            var csCounterText = CreateText(csBoxObj.transform, "1 / 4", new Vector2(28f, -648f), new Vector2(90f, 32f), defaultFont, 14, TextAnchor.MiddleLeft, new Color(0.95f, 0.78f, 0.36f, 1f), FontStyle.Bold);
+            UITheme.AddTextShadow(csCounterText.gameObject, 1f, -1f, 0.8f);
 
-            // Next Slide Button
-            Button csNextBtn = CreateMenuButton(csBoxObj.transform, "NextBtn", "CONTINUE →", UITheme.ForestGreen, defaultFont, 48f);
+            // Subtle Keyboard Hint (Bottom Center-Left)
+            var csHintText = CreateText(csBoxObj.transform, "[SPACE / ENTER] Continue   •   [ESC] Skip", new Vector2(115f, -648f), new Vector2(420f, 32f), defaultFont, 12, TextAnchor.MiddleLeft, new Color(0.68f, 0.64f, 0.58f, 0.82f));
+
+            // Next Slide Button (Main Menu Sleek Button Style)
+            Button csNextBtn = CreateSleekSidebarButton(csBoxObj.transform, "NextBtn", "CONTINUE  →", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 46f, 15);
             var nRT = csNextBtn.GetComponent<RectTransform>();
             nRT.anchorMin = new Vector2(1f, 0f); nRT.anchorMax = new Vector2(1f, 0f);
             nRT.pivot = new Vector2(1f, 0f);
-            nRT.anchoredPosition = new Vector2(-40f, 24f);
-            nRT.sizeDelta = new Vector2(220f, 48f);
+            nRT.anchoredPosition = new Vector2(-26f, 20f);
+            nRT.sizeDelta = new Vector2(260f, 46f);
             Text csNextBtnText = csNextBtn.GetComponentInChildren<Text>();
 
-            // Skip Button (Top Right)
-            Button csSkipBtn = CreateMenuButton(cutscenePanelObj.transform, "SkipBtn", "SKIP ⏭", UITheme.WoodMedium, defaultFont, 40f);
+            // Skip Button (Top Right - Main Menu Sleek Button Style)
+            Button csSkipBtn = CreateSleekSidebarButton(cutscenePanelObj.transform, "SkipBtn", "SKIP  ⏭", roundedRect, roundedBorder, normalBg, hoverGoldBg, normalBorder, hoverBorder, normalText, hoverText, defaultFont, 42f, 14);
             var skRT = csSkipBtn.GetComponent<RectTransform>();
             skRT.anchorMin = new Vector2(1f, 1f); skRT.anchorMax = new Vector2(1f, 1f);
             skRT.pivot = new Vector2(1f, 1f);
-            skRT.anchoredPosition = new Vector2(-36f, -28f);
-            skRT.sizeDelta = new Vector2(135f, 40f);
+            skRT.anchoredPosition = new Vector2(-36f, -26f);
+            skRT.sizeDelta = new Vector2(140f, 42f);
 
             cutscenePanelObj.SetActive(false);
+
+            // Fullscreen Start-Game Transition Flash Overlay (above menu & cutscene)
+            GameObject transFlashObj = new GameObject("TransitionFlashOverlay");
+            transFlashObj.transform.SetParent(canvasObj.transform, false);
+            var tfRT = transFlashObj.AddComponent<RectTransform>();
+            tfRT.anchorMin = Vector2.zero; tfRT.anchorMax = Vector2.one;
+            tfRT.offsetMin = tfRT.offsetMax = Vector2.zero;
+            var transFlashImg = transFlashObj.AddComponent<Image>();
+            transFlashImg.color = new Color(1f, 0.94f, 0.78f, 0f);
+            transFlashImg.raycastTarget = false;
+            transFlashObj.SetActive(false);
 
             // Wire MainMenuController SerializedObject
             SerializedObject mcSo = new SerializedObject(menuController);
             mcSo.FindProperty("menuRootPanel").objectReferenceValue = menuPanelObj;
             mcSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanelObj;
             mcSo.FindProperty("cutsceneController").objectReferenceValue = cutsceneController;
+            mcSo.FindProperty("transitionFlashOverlay").objectReferenceValue = transFlashImg;
             mcSo.FindProperty("startButton").objectReferenceValue = startBtn;
             mcSo.FindProperty("settingsButton").objectReferenceValue = settingsBtn;
             mcSo.FindProperty("quitButton").objectReferenceValue = quitBtn;
@@ -450,7 +630,17 @@ namespace FarmingSystem.Editor
             ccSo.FindProperty("nextButton").objectReferenceValue = csNextBtn;
             ccSo.FindProperty("nextButtonText").objectReferenceValue = csNextBtnText;
             ccSo.FindProperty("skipButton").objectReferenceValue = csSkipBtn;
+            ccSo.FindProperty("slideCardRect").objectReferenceValue = csbRT;
+            ccSo.FindProperty("slideCardCanvasGroup").objectReferenceValue = csCardCG;
+            ccSo.FindProperty("slideImageRect").objectReferenceValue = iRT;
+            ccSo.FindProperty("flashOverlay").objectReferenceValue = flashImg;
+            ccSo.FindProperty("titleRect").objectReferenceValue = csTitleText.rectTransform;
+            ccSo.FindProperty("titleAccentLine").objectReferenceValue = tlRT;
+            ccSo.FindProperty("narrativeCanvasGroup").objectReferenceValue = ncCG;
+            ccSo.FindProperty("chapterBadgeText").objectReferenceValue = csBadgeText;
             ccSo.FindProperty("fadeDuration").floatValue = 0.25f;
+            ccSo.FindProperty("kenBurnsDuration").floatValue = 10f;
+            ccSo.FindProperty("typewriterCharsPerSec").floatValue = 70f;
 
             // Configure Narrative Slides
             SerializedProperty slidesProp = ccSo.FindProperty("slides");
@@ -567,6 +757,212 @@ namespace FarmingSystem.Editor
             UITheme.AddTextShadow(txtGO, 1.5f, -1.5f, 0.85f);
 
             return btn;
+        }
+
+        private static Sprite EnsureSpriteImport(string assetPath)
+        {
+            if (!File.Exists(assetPath)) return null;
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Sprite EnsureNineSlicedSprite(string assetPath, int border)
+        {
+            if (!File.Exists(assetPath)) return null;
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.mipmapEnabled = false;
+                    changed = true;
+                }
+                Vector4 targetBorder = new Vector4(border, border, border, border);
+                if (importer.spriteBorder != targetBorder)
+                {
+                    importer.spriteBorder = targetBorder;
+                    changed = true;
+                }
+                if (changed) importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Button CreateSleekSidebarButton(
+            Transform parent,
+            string name,
+            string label,
+            Sprite fillSprite,
+            Sprite borderSprite,
+            Color normalBg,
+            Color hoverBg,
+            Color normalBorder,
+            Color hoverBorder,
+            Color normalText,
+            Color hoverText,
+            Font font,
+            float height,
+            int fontSize)
+        {
+            var btnGO = new GameObject(name);
+            btnGO.transform.SetParent(parent, false);
+            var rt = btnGO.AddComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(360f, height);
+
+            var img = btnGO.AddComponent<Image>();
+            if (fillSprite != null)
+                UITheme.ApplySlicedSprite(img, fillSprite, normalBg);
+            else
+                img.color = normalBg;
+
+            var borderGO = new GameObject("Border");
+            borderGO.transform.SetParent(btnGO.transform, false);
+            var bRT = borderGO.AddComponent<RectTransform>();
+            bRT.anchorMin = Vector2.zero; bRT.anchorMax = Vector2.one;
+            bRT.offsetMin = bRT.offsetMax = Vector2.zero;
+            var borderImg = borderGO.AddComponent<Image>();
+            if (borderSprite != null)
+                UITheme.ApplySlicedSprite(borderImg, borderSprite, normalBorder);
+            else
+                borderImg.color = normalBorder;
+            borderImg.raycastTarget = false;
+
+            var shadow = btnGO.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -3f);
+
+            var btn = btnGO.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+
+            var txtGO = new GameObject("Text");
+            txtGO.transform.SetParent(btnGO.transform, false);
+            var txtRT = txtGO.AddComponent<RectTransform>();
+            txtRT.anchorMin = Vector2.zero; txtRT.anchorMax = Vector2.one;
+            txtRT.offsetMin = new Vector2(10f, 2f); txtRT.offsetMax = new Vector2(-10f, -2f);
+            var txt = txtGO.AddComponent<Text>();
+            txt.font = font;
+            txt.fontSize = fontSize;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = normalText;
+            txt.text = label;
+            UITheme.AddTextShadow(txtGO, 1.5f, -1.5f, 0.85f);
+
+            var hoverFx = btnGO.AddComponent<MenuButtonHoverEffect>();
+            hoverFx.Configure(img, borderImg, txt, normalBg, hoverBg, normalBorder, hoverBorder, normalText, hoverText);
+
+            return btn;
+        }
+
+        private static Slider CreateSleekSlider(Transform parent, Vector2 pos, Vector2 size, Sprite roundedSprite)
+        {
+            var sGO = new GameObject("Slider");
+            sGO.transform.SetParent(parent, false);
+            var sRT = sGO.AddComponent<RectTransform>();
+            sRT.anchorMin = new Vector2(0f, 1f); sRT.anchorMax = new Vector2(0f, 1f);
+            sRT.pivot = new Vector2(0f, 1f);
+            sRT.anchoredPosition = pos;
+            sRT.sizeDelta = size;
+
+            var bg = new GameObject("Background");
+            bg.transform.SetParent(sGO.transform, false);
+            var bgRT = bg.AddComponent<RectTransform>();
+            bgRT.anchorMin = Vector2.zero; bgRT.anchorMax = Vector2.one;
+            bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
+            var bgImg = bg.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(bgImg, roundedSprite, new Color(0.20f, 0.19f, 0.23f, 0.85f));
+
+            var fillArea = new GameObject("Fill Area");
+            fillArea.transform.SetParent(sGO.transform, false);
+            var faRT = fillArea.AddComponent<RectTransform>();
+            faRT.anchorMin = Vector2.zero; faRT.anchorMax = Vector2.one;
+            faRT.offsetMin = new Vector2(3f, 3f); faRT.offsetMax = new Vector2(-3f, -3f);
+
+            var fill = new GameObject("Fill");
+            fill.transform.SetParent(fillArea.transform, false);
+            var fRT = fill.AddComponent<RectTransform>();
+            fRT.anchorMin = Vector2.zero; fRT.anchorMax = Vector2.one;
+            fRT.offsetMin = fRT.offsetMax = Vector2.zero;
+            var fImg = fill.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(fImg, roundedSprite, new Color(0.84f, 0.57f, 0.16f, 0.95f));
+
+            var handleSlideArea = new GameObject("Handle Slide Area");
+            handleSlideArea.transform.SetParent(sGO.transform, false);
+            var hsaRT = handleSlideArea.AddComponent<RectTransform>();
+            hsaRT.anchorMin = Vector2.zero; hsaRT.anchorMax = Vector2.one;
+            hsaRT.offsetMin = new Vector2(10f, 0f); hsaRT.offsetMax = new Vector2(-10f, 0f);
+
+            var handle = new GameObject("Handle");
+            handle.transform.SetParent(handleSlideArea.transform, false);
+            var hRT = handle.AddComponent<RectTransform>();
+            hRT.sizeDelta = new Vector2(20f, 26f);
+            var hImg = handle.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(hImg, roundedSprite, new Color(0.98f, 0.85f, 0.45f, 1f));
+
+            var slider = sGO.AddComponent<Slider>();
+            slider.fillRect = fRT;
+            slider.handleRect = hRT;
+            slider.targetGraphic = hImg;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            return slider;
+        }
+
+        private static Toggle CreateSleekToggle(Transform parent, Vector2 pos, Vector2 size, Sprite roundedSprite, Sprite borderSprite)
+        {
+            var tGO = new GameObject("Toggle");
+            tGO.transform.SetParent(parent, false);
+            var tRT = tGO.AddComponent<RectTransform>();
+            tRT.anchorMin = new Vector2(0f, 1f); tRT.anchorMax = new Vector2(0f, 1f);
+            tRT.pivot = new Vector2(0f, 1f);
+            tRT.anchoredPosition = pos;
+            tRT.sizeDelta = size;
+
+            var bg = new GameObject("Background");
+            bg.transform.SetParent(tGO.transform, false);
+            var bgRT = bg.AddComponent<RectTransform>();
+            bgRT.anchorMin = Vector2.zero; bgRT.anchorMax = Vector2.one;
+            bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
+            var bgImg = bg.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(bgImg, roundedSprite, new Color(0.18f, 0.175f, 0.21f, 0.85f));
+
+            var border = new GameObject("Border");
+            border.transform.SetParent(bg.transform, false);
+            var brRT = border.AddComponent<RectTransform>();
+            brRT.anchorMin = Vector2.zero; brRT.anchorMax = Vector2.one;
+            brRT.offsetMin = brRT.offsetMax = Vector2.zero;
+            var brImg = border.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(brImg, borderSprite, new Color(0.86f, 0.64f, 0.24f, 0.65f));
+            brImg.raycastTarget = false;
+
+            var check = new GameObject("Checkmark");
+            check.transform.SetParent(bg.transform, false);
+            var cRT = check.AddComponent<RectTransform>();
+            cRT.anchorMin = new Vector2(0.20f, 0.20f); cRT.anchorMax = new Vector2(0.80f, 0.80f);
+            cRT.offsetMin = cRT.offsetMax = Vector2.zero;
+            var cImg = check.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(cImg, roundedSprite, new Color(0.95f, 0.75f, 0.28f, 1f));
+
+            var toggle = tGO.AddComponent<Toggle>();
+            toggle.graphic = cImg;
+            toggle.targetGraphic = bgImg;
+            toggle.isOn = true;
+            return toggle;
         }
 
         private static Text CreateText(Transform parent, string content, Vector2 anchoredPos, Vector2 size, Font font, int fontSize, TextAnchor alignment, Color color, FontStyle style = FontStyle.Normal)

@@ -85,17 +85,16 @@ namespace FarmingSystem
                 }
                 else
                 {
-                    quotaNoticeText.text = "<b>SYNDICATE TRIBUTE NOTICE</b>\nSell harvested crops at the Merchant's Stall to meet your quota.";
+                    quotaNoticeText.text = "<b>SYNDICATE TRIBUTE NOTICE</b>\nSell harvested crops to Shopkeeper Clara to meet your quota.";
                 }
             }
 
             if (villageNoticesText != null)
             {
                 villageNoticesText.text =
-                    "<b>• CLARA'S GENERAL STORE (East Square):</b>\n" +
-                    "  Fresh Turnip, Carrot & Strawberry seeds in stock daily! Stop by to start your farm.\n\n" +
-                    "<b>• THE TRAVELING MERCHANT (Village Square):</b>\n" +
-                    "  Buys all harvested crops for gold and rotates rare & mythical seeds every 2 minutes.\n\n" +
+                    "<b>• CLARA'S GENERAL STORE & MARKET (East Square):</b>\n" +
+                    "  Talk to Shopkeeper Clara to buy rotating rare & mythical seeds (restocks every 2 minutes) and sell harvested crops for gold!\n" +
+                    "  Her shop counter also stocks Turnip, Carrot & Strawberry seeds daily.\n\n" +
                     "<b>• OLD FARMER BRAM'S ADVICE:</b>\n" +
                     "  Till empty soil with your Hoe, plant seeds, and water them daily. Rest in your cottage bed after 7:00 PM.\n\n" +
                     "<b>• RUMOR MILL:</b>\n" +

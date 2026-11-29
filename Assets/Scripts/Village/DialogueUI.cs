@@ -98,7 +98,7 @@ namespace FarmingSystem
 
             if (actionButton != null)
             {
-                bool showAction = profile.opensGeneralStore && actionCallback != null;
+                bool showAction = (profile.opensGeneralStore || profile.opensMerchantShop) && actionCallback != null;
                 actionButton.gameObject.SetActive(showAction);
                 if (showAction && actionButtonText != null)
                     actionButtonText.text = profile.shopButtonLabel;

@@ -25,6 +25,7 @@ namespace FarmingSystem.Editor
             // Clean up previous village roots
             DestroyIfExists(ROOT_NAME);
             DestroyIfExists(INTERIOR_ROOT_NAME);
+            DestroyIfExists("WorldForestBorder");
 
             GameObject worldRoot = new GameObject(ROOT_NAME);
             GameObject interiorRoot = new GameObject(INTERIOR_ROOT_NAME);
@@ -53,6 +54,7 @@ namespace FarmingSystem.Editor
 
             RepositionStreetVendor();
             SetupNPCs(worldRoot.transform, font);
+            FarmingSystem.Village.ForestBorderBuilder.BuildIfNeeded();
             SetupLocationZones(worldRoot.transform);
             SetupVillageUI(font);
 
@@ -145,7 +147,7 @@ namespace FarmingSystem.Editor
         private static Transform BuildExteriorBuildingsAndProps(Transform parent, Font font)
         {
             // 1. Player's House at (-9, 4.2)
-            CreateBuilding(parent, "PlayerHouse", "house_player", new Vector3(-9f, 4.2f, 0f), new Vector2(3.1f, 1.8f));
+            CreateBuilding(parent, "PlayerHouse", "house_player", new Vector3(-9f, 4.2f, 0f), new Vector2(3.35f, 1.60f), new Vector2(0f, -0.89f));
 
             // Exterior Spawn Point (porch)
             GameObject extSpawnObj = new GameObject("PlayerHousePorchSpawn");
@@ -163,44 +165,46 @@ namespace FarmingSystem.Editor
             for (float fx = -12f; fx <= -6f; fx += 1f)
             {
                 if (fx > -6.5f && fx < -5.5f) continue; // Gate opening
-                CreateProp(parent, "Fence", fenceH, new Vector3(fx, -0.8f, 0f), true, new Vector2(0.95f, 0.35f));
-                CreateProp(parent, "Fence", fenceH, new Vector3(fx, -5.2f, 0f), true, new Vector2(0.95f, 0.35f));
+                CreateProp(parent, "Fence", fenceH, new Vector3(fx, -0.8f, 0f), true, new Vector2(0.94f, 0.30f), 0, Vector2.zero);
+                CreateProp(parent, "Fence", fenceH, new Vector3(fx, -5.2f, 0f), true, new Vector2(0.94f, 0.30f), 0, Vector2.zero);
             }
             for (float fy = -4.5f; fy <= -1.5f; fy += 1f)
             {
-                CreateProp(parent, "Fence", fenceV, new Vector3(-12.4f, fy, 0f), true, new Vector2(0.3f, 0.95f));
+                CreateProp(parent, "Fence", fenceV, new Vector3(-12.4f, fy, 0f), true, new Vector2(0.28f, 0.96f), 0, Vector2.zero);
                 if (fy < -2.6f || fy > -1.4f) // East gate opening
-                    CreateProp(parent, "Fence", fenceV, new Vector3(-5.6f, fy, 0f), true, new Vector2(0.3f, 0.95f));
+                    CreateProp(parent, "Fence", fenceV, new Vector3(-5.6f, fy, 0f), true, new Vector2(0.28f, 0.96f), 0, Vector2.zero);
             }
 
             // 3. General Store at (10, 4.8)
-            CreateBuilding(parent, "GeneralStoreBuilding", "building_general_store", new Vector3(10f, 4.8f, 0f), new Vector2(3.2f, 1.9f));
+            CreateBuilding(parent, "GeneralStoreBuilding", "building_general_store", new Vector3(10f, 4.8f, 0f), new Vector2(3.50f, 1.60f), new Vector2(0f, -0.89f));
             GameObject storeCounter = CreateWorldInteractable(parent, "GeneralStoreCounter", null,
                 new Vector3(10f, 2.9f, 0f), new Vector2(1.6f, 1.0f), "General Store", font, isTrigger: true);
             storeCounter.AddComponent<GeneralStore>();
 
             // 4. Carpenter's Workshop at (10, -5.2)
-            CreateBuilding(parent, "CarpenterWorkshop", "building_carpenter", new Vector3(10f, -5.2f, 0f), new Vector2(3.2f, 1.9f));
-            CreateProp(parent, "Crate", LoadVillageSprite("crate_barrel"), new Vector3(7.6f, -5.8f, 0f), true, new Vector2(0.6f, 0.6f));
-            CreateProp(parent, "Crate", LoadVillageSprite("crate_barrel"), new Vector3(12.3f, -5.8f, 0f), true, new Vector2(0.6f, 0.6f));
+            CreateBuilding(parent, "CarpenterWorkshop", "building_carpenter", new Vector3(10f, -5.2f, 0f), new Vector2(3.06f, 1.60f), new Vector2(0f, -0.89f));
+            CreateProp(parent, "Crate", LoadVillageSprite("crate_barrel"), new Vector3(7.6f, -5.8f, 0f), true, new Vector2(0.82f, 0.54f), 0, new Vector2(0f, -0.20f));
+            CreateProp(parent, "Crate", LoadVillageSprite("crate_barrel"), new Vector3(12.3f, -5.8f, 0f), true, new Vector2(0.82f, 0.54f), 0, new Vector2(0f, -0.20f));
 
             // 5. Additional Villager Cottages
-            CreateBuilding(parent, "VillagerCottage_NorthWest", "house_villager_sage", new Vector3(-2f, 7.6f, 0f), new Vector2(3.0f, 1.8f));
-            CreateBuilding(parent, "VillagerCottage_NorthEast", "house_villager_gold", new Vector3(5.2f, 7.6f, 0f), new Vector2(3.0f, 1.8f));
+            CreateBuilding(parent, "VillagerCottage_NorthWest", "house_villager_sage", new Vector3(-2f, 7.6f, 0f), new Vector2(2.70f, 1.60f), new Vector2(0f, -0.89f));
+            CreateBuilding(parent, "VillagerCottage_NorthEast", "house_villager_gold", new Vector3(5.2f, 7.6f, 0f), new Vector2(3.48f, 1.60f), new Vector2(0f, -0.89f));
 
             // 6. Village Square Landmarks: Well, Notice Board, Benches, Lanterns
-            CreateProp(parent, "VillageWell", LoadVillageSprite("village_well"), new Vector3(2f, 0.8f, 0f), true, new Vector2(1.1f, 0.9f));
+            CreateProp(parent, "VillageWell", LoadVillageSprite("village_well"), new Vector3(2f, 0.8f, 0f), true, new Vector2(1.24f, 0.85f), 0, new Vector2(0f, -0.29f));
 
             GameObject boardObj = CreateWorldInteractable(parent, "NoticeBoard", LoadVillageSprite("notice_board"),
-                new Vector3(-0.3f, 2.2f, 0f), new Vector2(1.1f, 0.9f), "Notice Board", font, isTrigger: false);
+                new Vector3(-0.3f, 2.2f, 0f), new Vector2(1.24f, 0.75f), "Notice Board", font, isTrigger: false);
+            var boardCol = boardObj.GetComponent<BoxCollider2D>();
+            if (boardCol != null) boardCol.offset = new Vector2(0f, -0.34f);
             boardObj.AddComponent<NoticeBoard>();
 
-            CreateProp(parent, "Bench_West", LoadVillageSprite("bench"), new Vector3(-0.2f, -0.8f, 0f), true, new Vector2(1.0f, 0.45f));
-            CreateProp(parent, "Bench_East", LoadVillageSprite("bench"), new Vector3(4.2f, -0.8f, 0f), true, new Vector2(1.0f, 0.45f));
-            CreateProp(parent, "Lantern_SW", LoadVillageSprite("lantern"), new Vector3(-1.2f, 2.5f, 0f), true, new Vector2(0.35f, 0.35f));
-            CreateProp(parent, "Lantern_SE", LoadVillageSprite("lantern"), new Vector3(5.2f, 2.5f, 0f), true, new Vector2(0.35f, 0.35f));
-            CreateProp(parent, "Sign_Farm", LoadVillageSprite("signpost"), new Vector3(-5.2f, -0.5f, 0f), true, new Vector2(0.45f, 0.45f));
-            CreateProp(parent, "Sign_Store", LoadVillageSprite("signpost"), new Vector3(7.6f, 2.2f, 0f), true, new Vector2(0.45f, 0.45f));
+            CreateProp(parent, "Bench_West", LoadVillageSprite("bench"), new Vector3(-0.2f, -0.8f, 0f), true, new Vector2(1.16f, 0.52f), 0, new Vector2(0f, -0.21f));
+            CreateProp(parent, "Bench_East", LoadVillageSprite("bench"), new Vector3(4.2f, -0.8f, 0f), true, new Vector2(1.16f, 0.52f), 0, new Vector2(0f, -0.21f));
+            CreateProp(parent, "Lantern_SW", LoadVillageSprite("lantern"), new Vector3(-1.2f, 2.5f, 0f), true, new Vector2(0.34f, 0.38f), 0, new Vector2(0f, -0.40f));
+            CreateProp(parent, "Lantern_SE", LoadVillageSprite("lantern"), new Vector3(5.2f, 2.5f, 0f), true, new Vector2(0.34f, 0.38f), 0, new Vector2(0f, -0.40f));
+            CreateProp(parent, "Sign_Farm", LoadVillageSprite("signpost"), new Vector3(-5.2f, -0.5f, 0f), true, new Vector2(0.38f, 0.36f), 0, new Vector2(0f, -0.29f));
+            CreateProp(parent, "Sign_Store", LoadVillageSprite("signpost"), new Vector3(7.6f, 2.2f, 0f), true, new Vector2(0.38f, 0.36f), 0, new Vector2(0f, -0.29f));
 
             // 7. Trees, Bushes, Flowers around the village perimeter
             Sprite tree = LoadVillageSprite("tree_round");
@@ -214,7 +218,7 @@ namespace FarmingSystem.Editor
                 new Vector3(-2f, -7.5f, 0f), new Vector3(5f, -7.5f, 0f)
             };
             foreach (var tp in treePositions)
-                CreateProp(parent, "Tree", tree, tp, true, new Vector2(0.8f, 0.6f));
+                CreateProp(parent, "Tree", tree, tp, true, new Vector2(0.70f, 0.54f), 0, new Vector2(0f, -0.82f));
 
             Vector3[] bushPositions = {
                 new Vector3(-11.5f, 3.5f, 0f), new Vector3(-6.5f, 3.5f, 0f),
@@ -222,15 +226,15 @@ namespace FarmingSystem.Editor
                 new Vector3(1.5f, -4.5f, 0f), new Vector3(6.2f, -2.5f, 0f)
             };
             foreach (var bp in bushPositions)
-                CreateProp(parent, "Bush", bush, bp, true, new Vector2(0.7f, 0.5f));
+                CreateProp(parent, "Bush", bush, bp, true, new Vector2(0.78f, 0.50f), 0, new Vector2(0f, -0.22f));
 
             Vector3[] flowerPositions = {
                 new Vector3(-11f, 2.2f, 0f), new Vector3(-7f, 2.2f, 0f),
-                new Vector3(6.5f, -1.2f, 0f), new Vector3(7.2f, -2.0f, 0f),
+                new Vector3(7.6f, -1.3f, 0f), new Vector3(7.2f, -2.0f, 0f),
                 new Vector3(-3.5f, 6.2f, 0f), new Vector3(3.5f, 6.2f, 0f)
             };
             foreach (var fp in flowerPositions)
-                CreateProp(parent, "Flowers", flower, fp, false, Vector2.zero);
+                CreateProp(parent, "Flowers", flower, fp, false, Vector2.zero, fixedOrder: -50);
 
             return extSpawnObj.transform;
         }
@@ -343,7 +347,8 @@ namespace FarmingSystem.Editor
             sr.sortingOrder = 5;
 
             var col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(0.75f, 0.75f);
+            col.size = new Vector2(0.62f, 0.56f);
+            col.offset = new Vector2(0f, -0.30f);
             col.isTrigger = false;
 
             go.AddComponent<TopDownYOrder>();
@@ -364,7 +369,7 @@ namespace FarmingSystem.Editor
         private static void SetupLocationZones(Transform parent)
         {
             CreateZone(parent, "Zone_Farmland", new Vector3(-9f, -3f, 0f), new Vector2(6.5f, 4.5f), "Your Farmland", "Till, plant, and water crops here");
-            CreateZone(parent, "Zone_Square", new Vector3(2f, 0.5f, 0f), new Vector2(7f, 6f), "Willowbrook Square", "Notice Board & Traveling Merchant");
+            CreateZone(parent, "Zone_Square", new Vector3(2f, 0.5f, 0f), new Vector2(7f, 6f), "Willowbrook Square", "Village Notice Board & Gathering Square");
             CreateZone(parent, "Zone_Store", new Vector3(10f, 3.2f, 0f), new Vector2(5f, 4f), "Clara's General Store", "Starter seeds & farming supplies");
             CreateZone(parent, "Zone_Carpenter", new Vector3(10f, -5.5f, 0f), new Vector2(5f, 4f), "Carpenter's Yard", "Gideon's Timber Workshop");
         }
@@ -404,7 +409,7 @@ namespace FarmingSystem.Editor
             col.size = Vector2.one;
         }
 
-        private static void CreateBuilding(Transform parent, string name, string spriteName, Vector3 pos, Vector2 colliderSize)
+        private static void CreateBuilding(Transform parent, string name, string spriteName, Vector3 pos, Vector2 colliderSize, Vector2? colliderOffset = null)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -415,10 +420,10 @@ namespace FarmingSystem.Editor
 
             var col = go.AddComponent<BoxCollider2D>();
             col.size = colliderSize;
-            col.offset = new Vector2(0f, -0.45f);
+            col.offset = colliderOffset ?? new Vector2(0f, -0.89f);
         }
 
-        private static void CreateProp(Transform parent, string name, Sprite sprite, Vector3 pos, bool hasCollider, Vector2 colSize, int fixedOrder = 0)
+        private static void CreateProp(Transform parent, string name, Sprite sprite, Vector3 pos, bool hasCollider, Vector2 colSize, int fixedOrder = 0, Vector2? colOffset = null)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -434,7 +439,7 @@ namespace FarmingSystem.Editor
             {
                 var col = go.AddComponent<BoxCollider2D>();
                 col.size = colSize;
-                col.offset = new Vector2(0f, -0.2f);
+                col.offset = colOffset ?? new Vector2(0f, -0.2f);
             }
         }
 
@@ -646,7 +651,7 @@ namespace FarmingSystem.Editor
         private static void BuildStorageUI(Transform canvas, Font font, Sprite spWood, Sprite spInset, Sprite spHeader, Sprite spBtn)
         {
             GameObject root = CreateScrimModal(canvas, "StorageModalPanel");
-            GameObject card = CreateCard(root.transform, "StorageCard", spWood, new Vector2(660f, 540f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            GameObject card = CreateCard(root.transform, "StorageCard", spWood, new Vector2(660f, 560f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
 
             GameObject hdr = CreateImage(card.transform, "Header", spHeader, Color.white, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -58f), new Vector2(-16f, -14f));
             var title = CreateText(hdr.transform, "Title", font, 20, FontStyle.Bold, UITheme.HarvestGoldLight, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero, stretch: true, padL: 16);
@@ -654,13 +659,21 @@ namespace FarmingSystem.Editor
             UITheme.AddTextShadow(title.gameObject, 1.5f, -1.5f, 0.85f);
             var closeBtn = CreateButton(hdr.transform, "CloseBtn", "X", spBtn, UITheme.DangerRed, font, new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(36f, 36f), out _);
 
-            var chestLbl = CreateText(card.transform, "ChestLbl", font, 14, FontStyle.Bold, UITheme.ParchmentCream, TextAnchor.MiddleLeft, new Vector2(24f, -78f), new Vector2(200f, 24f), anchorMin: new Vector2(0f, 1f), anchorMax: new Vector2(0f, 1f));
+            var chestLbl = CreateText(card.transform, "ChestLbl", font, 14, FontStyle.Bold, UITheme.HarvestGoldLight, TextAnchor.MiddleLeft, new Vector2(24f, -90f), new Vector2(-24f, -66f), stretch: true);
+            var chestLblRT = chestLbl.GetComponent<RectTransform>();
+            chestLblRT.anchorMin = new Vector2(0f, 1f); chestLblRT.anchorMax = new Vector2(1f, 1f);
+            chestLblRT.pivot = new Vector2(0.5f, 1f);
+            chestLblRT.offsetMin = new Vector2(24f, -90f); chestLblRT.offsetMax = new Vector2(-24f, -66f);
             chestLbl.text = "STORAGE CHEST (18 Slots)";
-            GameObject chestGrid = CreateGridContainer(card.transform, "ChestGrid", spInset, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -225f), new Vector2(-20f, -94f), 9);
+            GameObject chestGrid = CreateGridContainer(card.transform, "ChestGrid", spInset, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -230f), new Vector2(-20f, -94f), 9);
 
-            var bagLbl = CreateText(card.transform, "BagLbl", font, 14, FontStyle.Bold, UITheme.ParchmentCream, TextAnchor.MiddleLeft, new Vector2(24f, -242f), new Vector2(200f, 24f), anchorMin: new Vector2(0f, 1f), anchorMax: new Vector2(0f, 1f));
+            var bagLbl = CreateText(card.transform, "BagLbl", font, 14, FontStyle.Bold, UITheme.HarvestGoldLight, TextAnchor.MiddleLeft, new Vector2(24f, -262f), new Vector2(-24f, -238f), stretch: true);
+            var bagLblRT = bagLbl.GetComponent<RectTransform>();
+            bagLblRT.anchorMin = new Vector2(0f, 1f); bagLblRT.anchorMax = new Vector2(1f, 1f);
+            bagLblRT.pivot = new Vector2(0.5f, 1f);
+            bagLblRT.offsetMin = new Vector2(24f, -262f); bagLblRT.offsetMax = new Vector2(-24f, -238f);
             bagLbl.text = "YOUR BAG (Click item to store)";
-            GameObject bagGrid = CreateGridContainer(card.transform, "BagGrid", spInset, Vector2.zero, Vector2.one, new Vector2(20f, 48f), new Vector2(-20f, -258f), 9);
+            GameObject bagGrid = CreateGridContainer(card.transform, "BagGrid", spInset, Vector2.zero, Vector2.one, new Vector2(20f, 44f), new Vector2(-20f, -266f), 9);
 
             var feedback = CreateText(card.transform, "Feedback", font, 14, FontStyle.Italic, UITheme.ParchmentCream, TextAnchor.MiddleCenter, new Vector2(0f, 22f), new Vector2(600f, 26f), anchorMin: new Vector2(0.5f, 0f), anchorMax: new Vector2(0.5f, 0f));
 

@@ -114,7 +114,15 @@ namespace FarmingSystem
             }
 
             System.Action storeAction = null;
-            if (profile.opensGeneralStore)
+            if (profile.opensMerchantShop)
+            {
+                storeAction = () =>
+                {
+                    if (VendorUI.Instance != null)
+                        VendorUI.Instance.OpenVendor();
+                };
+            }
+            else if (profile.opensGeneralStore)
             {
                 storeAction = () =>
                 {

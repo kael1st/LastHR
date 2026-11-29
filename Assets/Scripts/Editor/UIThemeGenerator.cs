@@ -498,6 +498,11 @@ namespace FarmingSystem.Editor
         private static void SaveNineSliceSprite(string name, Texture2D tex, Vector4 border)
         {
             string path = $"{OUTPUT_DIR}/{name}.png";
+            if (File.Exists(path))
+            {
+                Object.DestroyImmediate(tex);
+                return;
+            }
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
 

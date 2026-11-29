@@ -106,14 +106,15 @@ namespace FarmingSystem.Editor
             npc.occupation = "General Store Owner";
             npc.personality = "Cheerful, organized, and always ready with a fair price.";
             npc.accentColor = new Color(0.24f, 0.45f, 0.28f, 1f);
-            npc.opensGeneralStore = true;
-            npc.shopButtonLabel = "Open General Store";
+            npc.opensGeneralStore = false;
+            npc.opensMerchantShop = true;
+            npc.shopButtonLabel = "Open Merchant Shop";
 
             npc.firstMeetingLines = new List<string>
             {
                 "Oh, hello! You're the new farmer from the west cottage, aren't you? I'm Clara!",
-                "I keep the General Store stocked with reliable Turnip, Carrot, and Strawberry seeds every single day.",
-                "Whenever you're ready to buy seeds, just talk to me or step up to my shop counter!"
+                "I run the General Store and handle the village market—I stock rotating seeds every 2 minutes and buy all your harvested crops for gold!",
+                "Whenever you're ready to buy seeds or sell your harvest, just talk to me or step up to my shop counter for starter seeds!"
             };
 
             npc.dialogueEntries = new List<NPCDialogueEntry>
@@ -123,7 +124,7 @@ namespace FarmingSystem.Editor
                     category = DialogueCategory.GameplayInformation,
                     lines = new List<string>
                     {
-                        "I always carry starter seeds at steady prices. If you want to sell your harvested crops for gold, take them to The Merchant's stall in the square!"
+                        "I rotate fresh and rare seed stock every 2 minutes, and I'll buy any harvested crops you bring me for gold! You can also grab steady starter seeds at my counter."
                     }
                 },
                 new NPCDialogueEntry

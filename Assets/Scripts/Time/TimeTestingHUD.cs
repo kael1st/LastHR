@@ -189,14 +189,14 @@ namespace FarmingSystem
             Sprite spSliderKnob = UITheme.LoadRuntimeSprite("ui_slider_knob");
             Sprite spPanelInset = UITheme.LoadRuntimeSprite("ui_panel_inset");
 
-            // 1. Toggle Button (top center, completely clear of DayHUD and ControlsGuide)
+            // 1. Toggle Button (upper left corner, clear of DayHUD and QuotaHUD)
             var toggleGO = new GameObject("TimeTestToggleBtn");
             toggleGO.transform.SetParent(canvas.transform, false);
             var toggleRT = toggleGO.AddComponent<RectTransform>();
-            toggleRT.anchorMin = new Vector2(0.5f, 1f);
-            toggleRT.anchorMax = new Vector2(0.5f, 1f);
-            toggleRT.pivot     = new Vector2(0.5f, 1f);
-            toggleRT.anchoredPosition = new Vector2(0, -10);
+            toggleRT.anchorMin = new Vector2(0f, 1f);
+            toggleRT.anchorMax = new Vector2(0f, 1f);
+            toggleRT.pivot     = new Vector2(0f, 1f);
+            toggleRT.anchoredPosition = new Vector2(18, -14);
             toggleRT.sizeDelta        = new Vector2(174, 34);
             var toggleImg = toggleGO.AddComponent<Image>();
             UITheme.ApplySlicedSprite(toggleImg, spBtnChunky, UITheme.WoodMedium);
