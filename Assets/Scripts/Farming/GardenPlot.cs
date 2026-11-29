@@ -245,6 +245,7 @@ namespace FarmingSystem
 
             soilState = PlotSoilState.TilledDry;
             UpdateVisuals();
+            AudioManager.Play(SFXType.HoeTill, 0.9f, 0.08f);
             if (Application.isPlaying && soilRenderer != null)
                 StartCoroutine(AnimateBounce(soilRenderer.transform, 1.1f, 0.12f));
             return true;
@@ -257,6 +258,7 @@ namespace FarmingSystem
 
             soilState = PlotSoilState.TilledWatered;
             UpdateVisuals();
+            AudioManager.Play(SFXType.WaterSplash, 0.85f, 0.06f);
             if (Application.isPlaying && soilRenderer != null)
                 StartCoroutine(AnimateBounce(soilRenderer.transform, 1.08f, 0.12f));
             return true;
@@ -275,6 +277,7 @@ namespace FarmingSystem
             harvestCount       = 0;
 
             UpdateVisuals();
+            AudioManager.Play(SFXType.PlantSeed, 0.85f, 0.08f);
             if (Application.isPlaying && cropRenderer != null)
                 StartCoroutine(AnimateBounce(cropRenderer.transform, 1.25f, 0.2f));
             return true;
@@ -318,6 +321,7 @@ namespace FarmingSystem
             }
 
             UpdateVisuals();
+            AudioManager.Play(SFXType.HarvestPop, 0.9f, 0.06f);
             return true;
         }
 
@@ -391,6 +395,7 @@ namespace FarmingSystem
                     stageTimer = 0f;
                     harvestCount = 0;
                     UpdateVisuals();
+                    AudioManager.Play(SFXType.ShovelDig, 0.9f, 0.06f);
                     if (Application.isPlaying && soilRenderer != null)
                         StartCoroutine(AnimateBounce(soilRenderer.transform, 1.15f, 0.15f));
                     feedbackMessage = $"Dug up and removed {cropName} with Shovel.";

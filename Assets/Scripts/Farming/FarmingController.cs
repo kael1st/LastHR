@@ -47,7 +47,8 @@ namespace FarmingSystem
                 (GeneralStoreUI.Instance != null && GeneralStoreUI.Instance.IsOpen) ||
                 (NoticeBoardUI.Instance != null && NoticeBoardUI.Instance.IsOpen) ||
                 (StorageUI.Instance != null && StorageUI.Instance.IsOpen) ||
-                (QuotaManager.Instance != null && QuotaManager.Instance.IsGameOver))
+                (UI.InGameSettingsUI.Instance != null && UI.InGameSettingsUI.Instance.IsOpen) ||
+                (QuotaManager.Instance != null && (QuotaManager.Instance.IsGameOver || QuotaManager.Instance.IsGameWon)))
             {
                 if (currentTargetPlot != null)
                 {
@@ -180,6 +181,9 @@ namespace FarmingSystem
                 else
                     Debug.Log($"[Farming] {feedback}");
             }
+
+            if (!success && !string.IsNullOrEmpty(feedback))
+                AudioManager.Play(SFXType.UIError, 0.65f);
 
             if (punchOnInteract && success) TriggerToolPunch();
         }

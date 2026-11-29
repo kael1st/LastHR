@@ -65,6 +65,7 @@ namespace FarmingSystem
             if (modalRoot != null) modalRoot.SetActive(true);
             if (feedbackText != null) feedbackText.text = "Click an item to transfer between your bag and chest.";
             RefreshGrids();
+            AudioManager.Play(SFXType.UIOpen, 0.85f);
         }
 
         public void CloseStorage()
@@ -73,6 +74,7 @@ namespace FarmingSystem
             isOpen = false;
             closedFrame = Time.frameCount;
             if (modalRoot != null) modalRoot.SetActive(false);
+            AudioManager.Play(SFXType.UIClose, 0.85f);
         }
 
         private void RefreshGrids()

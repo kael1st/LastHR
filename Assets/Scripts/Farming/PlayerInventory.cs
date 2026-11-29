@@ -193,6 +193,7 @@ namespace FarmingSystem
             if (selectedSlotIndex == index) return;
 
             selectedSlotIndex = index;
+            AudioManager.Play(SFXType.HotbarSelect, 0.65f, 0.05f);
             OnSelectedSlotChanged?.Invoke(selectedSlotIndex);
         }
 

@@ -76,6 +76,7 @@ namespace FarmingSystem
             if (feedbackText != null)
                 feedbackText.text = "\"Welcome to Clara's General Store! Pick up seeds to start your farm.\"";
             RefreshUI();
+            AudioManager.Play(SFXType.UIOpen, 0.85f);
         }
 
         public void CloseStore()
@@ -84,6 +85,7 @@ namespace FarmingSystem
             isOpen = false;
             closedFrame = Time.frameCount;
             if (modalRoot != null) modalRoot.SetActive(false);
+            AudioManager.Play(SFXType.UIClose, 0.85f);
         }
 
         private void EnsureDefaultStockIfEmpty()

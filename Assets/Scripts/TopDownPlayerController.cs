@@ -51,6 +51,7 @@ public class TopDownPlayerController : MonoBehaviour
     [SerializeField] private bool isSprinting;
 
     private Rigidbody2D rb;
+    private float footstepTimer;
 
     // Animator parameter hashes for high performance
     private static readonly int AnimParamHorizontal = Animator.StringToHash("Horizontal");
@@ -94,6 +95,23 @@ public class TopDownPlayerController : MonoBehaviour
     {
         GatherInput();
         UpdateVisuals();
+        UpdateFootsteps();
+    }
+
+    private void UpdateFootsteps()
+    {
+        if (!IsMoving)
+        {
+            footstepTimer = 0.08f; // Quick first step when starting to walk
+            return;
+        }
+
+        footstepTimer -= Time.deltaTime;
+        if (footstepTimer <= 0f)
+        {
+            FarmingSystem.AudioManager.Play(FarmingSystem.SFXType.Footstep, 0.35f, 0.08f);
+            footstepTimer = isSprinting ? 0.24f : 0.36f;
+        }
     }
 
     private void FixedUpdate()
@@ -119,6 +137,7 @@ public class TopDownPlayerController : MonoBehaviour
             (FarmingSystem.GeneralStoreUI.Instance != null && FarmingSystem.GeneralStoreUI.Instance.IsOpen) ||
             (FarmingSystem.NoticeBoardUI.Instance != null && FarmingSystem.NoticeBoardUI.Instance.IsOpen) ||
             (FarmingSystem.StorageUI.Instance != null && FarmingSystem.StorageUI.Instance.IsOpen) ||
+            (FarmingSystem.UI.InGameSettingsUI.Instance != null && FarmingSystem.UI.InGameSettingsUI.Instance.IsOpen) ||
             (FarmingSystem.QuotaManager.Instance != null && FarmingSystem.QuotaManager.Instance.IsGameOver))
         {
             currentInput = Vector2.zero;

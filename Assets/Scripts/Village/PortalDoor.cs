@@ -58,6 +58,7 @@ namespace FarmingSystem
             if (playerObj == null) return;
 
             lastTeleportTime = Time.unscaledTime;
+            AudioManager.Play(SFXType.DoorPortal, 0.8f, 0.04f);
             playerObj.transform.position = destinationPoint.position;
 
             var rb = playerObj.GetComponent<Rigidbody2D>();

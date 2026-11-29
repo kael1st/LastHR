@@ -390,15 +390,25 @@ namespace FarmingSystem
         {
             slideElapsed = 0f;
 
+            var preset = GetPreset(index);
+
+            // Vary cutscene BGM: hopeful/calm for arrival & farming, serious/tense for Syndicate Quota & Foreclosure
+            BGMTrack targetBgm = index >= 3 ? BGMTrack.CutsceneSerious : BGMTrack.CutsceneCalm;
+            AudioManager.EnsureInstance().PlayBGM(targetBgm, index >= 3 ? 0.85f : 1.0f);
+
+            if (preset.shakeIntensity > 0f || index >= 3)
+                AudioManager.Play(SFXType.CutsceneDramatic, 0.9f);
+            else
+                AudioManager.Play(SFXType.CutsceneFlash, 0.75f);
+
             // Reset Ken Burns start pose immediately
             if (slideImageRect != null)
             {
-                var preset = GetPreset(index);
                 slideImageRect.localScale = new Vector3(preset.startScale, preset.startScale, 1f);
                 slideImageRect.anchoredPosition = preset.startOffset;
             }
 
-            StartCoroutine(AnimateComicAccentsRoutine(GetPreset(index).flashPeak));
+            StartCoroutine(AnimateComicAccentsRoutine(preset.flashPeak));
             StartTypewriter();
         }
 
@@ -470,11 +480,18 @@ namespace FarmingSystem
             isTyping = true;
             narrativeText.text = "";
             float charCount = 0f;
+            int lastSfxLen = 0;
 
             while (charCount < fullNarrative.Length)
             {
                 charCount += Time.unscaledDeltaTime * typewriterCharsPerSec;
                 int len = Mathf.Clamp(Mathf.FloorToInt(charCount), 0, fullNarrative.Length);
+                if (len > lastSfxLen && (len - lastSfxLen >= 3 || len == 1))
+                {
+                    if (len <= fullNarrative.Length && !char.IsWhiteSpace(fullNarrative[len - 1]))
+                        AudioManager.Play(SFXType.UITypewriter, 0.35f, 0.08f);
+                    lastSfxLen = len;
+                }
                 narrativeText.text = fullNarrative.Substring(0, len);
                 yield return null;
             }
@@ -528,6 +545,7 @@ namespace FarmingSystem
         public void OnNextClicked()
         {
             if (isTransitioning || hasTransitioned) return;
+            AudioManager.Play(SFXType.UIClick, 0.85f);
 
             // If typewriter is still revealing text, finish it immediately on first click
             if (isTyping)
@@ -551,6 +569,7 @@ namespace FarmingSystem
         public void OnSkipClicked()
         {
             if (hasTransitioned) return;
+            AudioManager.Play(SFXType.UIClick, 0.85f);
             FinishCutscene();
         }
 

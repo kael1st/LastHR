@@ -225,7 +225,10 @@ namespace FarmingSystem
 
         public void SetInventoryOpen(bool open)
         {
+            bool changed = isInventoryOpen != open;
             isInventoryOpen = open;
+            if (changed)
+                AudioManager.Play(open ? SFXType.UIOpen : SFXType.UIClose, 0.8f);
 
             if (mainInventoryPanel != null)
                 mainInventoryPanel.SetActive(isInventoryOpen);

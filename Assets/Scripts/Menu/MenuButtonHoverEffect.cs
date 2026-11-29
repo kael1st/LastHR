@@ -63,6 +63,7 @@ namespace FarmingSystem
         public void OnPointerEnter(PointerEventData eventData)
         {
             isPointerOver = true;
+            AudioManager.Play(SFXType.UIHover, 0.7f, 0.04f);
             OnHovered?.Invoke(this);
         }
 

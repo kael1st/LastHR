@@ -203,6 +203,7 @@ namespace FarmingSystem.UI
         {
             if (isClosing) return;
             isClosing = true;
+            AudioManager.Play(SFXType.UIClose, 0.8f);
             StartCoroutine(AnimateClose());
         }
 

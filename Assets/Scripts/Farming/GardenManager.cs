@@ -128,6 +128,7 @@ namespace FarmingSystem
             if (TimeManager.Instance != null)
                 TimeManager.Instance.ResetToStartOfDay();
 
+            AudioManager.Play(SFXType.SleepNight, 0.85f);
             OnDayChanged?.Invoke(currentDay, season);
 
             string message = wateredCount > 0
@@ -149,6 +150,7 @@ namespace FarmingSystem
         {
             if (!HasPreviousSnapshot)
             {
+                AudioManager.Play(SFXType.UIError, 0.7f);
                 if (InventoryUI.Instance != null)
                     InventoryUI.Instance.ShowNotification("The Pocket Watch has no memory of yesterday...", false);
                 return;
@@ -156,6 +158,7 @@ namespace FarmingSystem
 
             var snapshot = snapshotHistory.Pop();
             ApplySnapshot(snapshot);
+            AudioManager.Play(SFXType.TimeRewind, 0.9f);
 
             // Reset clock to start of the restored day
             if (TimeManager.Instance != null)

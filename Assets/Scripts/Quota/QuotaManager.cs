@@ -45,6 +45,9 @@ namespace FarmingSystem
         [Tooltip("Maximum allowed deadline days.")]
         [SerializeField] private int maxDeadlineDays = 6;
 
+        [Tooltip("Total number of quotas the player must complete to win the run.")]
+        [SerializeField] private int totalQuotasToWin = 5;
+
         [Header("Predefined Quota Tiers (Optional override)")]
         [SerializeField] private List<QuotaTier> predefinedTiers = new List<QuotaTier>
         {
@@ -64,12 +67,15 @@ namespace FarmingSystem
         [SerializeField] private int quotaDeadlineDay = 3;
         [SerializeField] private bool isQuotaMet = false;
         [SerializeField] private bool isGameOver = false;
+        [SerializeField] private bool isGameWon = false;
+        [SerializeField] private long totalGoldContributed = 0;
 
         // Events
         public event Action<int, long, long, int> OnQuotaUpdated;      // (quotaIndex, progress, target, daysRemaining)
         public event Action<int> OnQuotaMet;                           // (quotaIndex)
         public event Action<int, long, int> OnQuotaAdvanced;           // (newQuotaIndex, newTarget, newDeadlineDays)
         public event Action<int, long, long> OnGameOver;               // (failedQuotaIndex, target, achieved)
+        public event Action<int, long, int> OnVictory;                 // (quotasCompleted, totalGoldContributed, daysTaken)
 
         // Public properties
         public int CurrentQuotaIndex => currentQuotaIndex;
@@ -78,6 +84,9 @@ namespace FarmingSystem
         public int QuotaDeadlineDay => quotaDeadlineDay;
         public bool IsQuotaMet => isQuotaMet;
         public bool IsGameOver => isGameOver;
+        public bool IsGameWon => isGameWon;
+        public int TotalQuotasToWin => totalQuotasToWin;
+        public long TotalGoldContributed => totalGoldContributed;
 
         public int DaysRemaining
         {
@@ -132,6 +141,11 @@ namespace FarmingSystem
             currentQuotaProgress = 0;
             isQuotaMet = false;
             isGameOver = false;
+            isGameWon = false;
+            if (currentQuotaIndex <= 1)
+            {
+                totalGoldContributed = 0;
+            }
 
             int duration = CalculateDeadlineDays(currentQuotaIndex);
             quotaDeadlineDay = quotaStartDay + duration - 1;
@@ -181,9 +195,10 @@ namespace FarmingSystem
         /// </summary>
         public void RegisterSale(ItemData item, int quantity, long totalPayout)
         {
-            if (isGameOver || totalPayout <= 0) return;
+            if (isGameOver || isGameWon || totalPayout <= 0) return;
 
             currentQuotaProgress += totalPayout;
+            totalGoldContributed += totalPayout;
 
             bool wasMet = isQuotaMet;
             if (!isQuotaMet && currentQuotaProgress >= currentQuotaTarget)
@@ -193,10 +208,10 @@ namespace FarmingSystem
 
                 if (InventoryUI.Instance != null)
                 {
-                    InventoryUI.Instance.ShowNotification(
-                        $"★ QUOTA #{currentQuotaIndex} MET! ({currentQuotaProgress:N0} / {currentQuotaTarget:N0} G) ★",
-                        true
-                    );
+                    string msg = currentQuotaIndex >= totalQuotasToWin
+                        ? $"★ FINAL QUOTA #{currentQuotaIndex} MET! Deliver to claim your freedom! ★"
+                        : $"★ QUOTA #{currentQuotaIndex} MET! ({currentQuotaProgress:N0} / {currentQuotaTarget:N0} G) ★";
+                    InventoryUI.Instance.ShowNotification(msg, true);
                 }
             }
 
@@ -210,7 +225,7 @@ namespace FarmingSystem
         /// </summary>
         private void HandleDayChanged(int newDay, string season)
         {
-            if (isGameOver) return;
+            if (isGameOver || isGameWon) return;
 
             // Check if we passed the deadline day
             if (newDay > quotaDeadlineDay)
@@ -250,7 +265,13 @@ namespace FarmingSystem
         /// </summary>
         public void AdvanceToNextQuota(int startDay = -1)
         {
-            if (isGameOver) return;
+            if (isGameOver || isGameWon) return;
+
+            if (currentQuotaIndex >= totalQuotasToWin)
+            {
+                TriggerVictory();
+                return;
+            }
 
             int day = startDay > 0 ? startDay : (GardenManager.Instance != null ? GardenManager.Instance.CurrentDay : 1);
 
@@ -276,12 +297,33 @@ namespace FarmingSystem
         }
 
         /// <summary>
+        /// Triggers run victory when all required quotas (default 5) are completed.
+        /// Halts the in-game clock and notifies listeners (VictoryCutsceneUI).
+        /// </summary>
+        public void TriggerVictory()
+        {
+            if (isGameOver || isGameWon) return;
+            isGameWon = true;
+
+            var tm = TimeManager.Instance != null ? TimeManager.Instance : FindObjectOfType<TimeManager>();
+            if (tm != null)
+            {
+                tm.SetTimePaused(true);
+            }
+
+            int currentDay = GardenManager.Instance != null ? GardenManager.Instance.CurrentDay : 1;
+            OnVictory?.Invoke(totalQuotasToWin, totalGoldContributed, currentDay);
+
+            Debug.Log($"[QuotaManager] VICTORY! All {totalQuotasToWin} quotas completed in {currentDay} days (Total Contributed: {totalGoldContributed:N0} G).");
+        }
+
+        /// <summary>
         /// Triggers run failure and brings up the Game Over screen.
         /// Disables gameplay interactions and halts the in-game clock.
         /// </summary>
         public void TriggerGameOver()
         {
-            if (isGameOver) return;
+            if (isGameOver || isGameWon) return;
             isGameOver = true;
 
             // Halt clock time
@@ -302,6 +344,7 @@ namespace FarmingSystem
         public void RestartRun()
         {
             isGameOver = false;
+            isGameWon = false;
             var tm = TimeManager.Instance != null ? TimeManager.Instance : FindObjectOfType<TimeManager>();
             if (tm != null)
             {
@@ -325,6 +368,7 @@ namespace FarmingSystem
         public void ReturnToMainMenu()
         {
             isGameOver = false;
+            isGameWon = false;
             var tm = TimeManager.Instance != null ? TimeManager.Instance : FindObjectOfType<TimeManager>();
             if (tm != null)
             {
@@ -364,6 +408,7 @@ namespace FarmingSystem
             quotaDeadlineDay = snap.quotaDeadlineDay > 0 ? snap.quotaDeadlineDay : snap.day + CalculateDeadlineDays(currentQuotaIndex) - 1;
             isQuotaMet = snap.quotaFulfilled;
             isGameOver = false;
+            isGameWon = false;
 
             NotifyQuotaUpdated();
         }

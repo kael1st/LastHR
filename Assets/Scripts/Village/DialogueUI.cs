@@ -109,6 +109,8 @@ namespace FarmingSystem
 
             isOpen = true;
             RefreshLine();
+            AudioManager.Play(SFXType.UIOpen, 0.8f);
+            AudioManager.Play(SFXType.DialogueTalk, 0.7f, 0.08f);
         }
 
         public void AdvanceDialogue()
@@ -119,6 +121,7 @@ namespace FarmingSystem
             {
                 currentLineIndex++;
                 RefreshLine();
+                AudioManager.Play(SFXType.DialogueTalk, 0.7f, 0.08f);
             }
             else
             {
@@ -133,6 +136,7 @@ namespace FarmingSystem
             closedFrame = Time.frameCount;
             if (modalRoot != null)
                 modalRoot.SetActive(false);
+            AudioManager.Play(SFXType.UIClose, 0.8f);
         }
 
         private void HandleActionButton()

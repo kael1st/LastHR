@@ -54,6 +54,7 @@ namespace FarmingSystem
             isOpen = true;
             if (modalRoot != null) modalRoot.SetActive(true);
             RefreshNotices();
+            AudioManager.Play(SFXType.UIOpen, 0.85f);
         }
 
         public void CloseBoard()
@@ -62,6 +63,7 @@ namespace FarmingSystem
             isOpen = false;
             closedFrame = Time.frameCount;
             if (modalRoot != null) modalRoot.SetActive(false);
+            AudioManager.Play(SFXType.UIClose, 0.85f);
         }
 
         private void RefreshNotices()

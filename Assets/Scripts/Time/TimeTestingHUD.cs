@@ -166,6 +166,18 @@ namespace FarmingSystem
                 InventoryUI.Instance.ShowNotification(nextPaused ? "[Test] Time PAUSED" : "[Test] Time RESUMED", true);
         }
 
+        public void OnTriggerEnding()
+        {
+            if (QuotaManager.Instance != null)
+            {
+                QuotaManager.Instance.TriggerVictory();
+            }
+            else if (VictoryCutsceneUI.Instance != null)
+            {
+                VictoryCutsceneUI.Instance.ShowVictoryCutscene(5, 0, 1);
+            }
+        }
+
         // ─── Programmatic UI Construction ───
 
         public void BuildHUD()
@@ -227,7 +239,7 @@ namespace FarmingSystem
             pRT.anchorMax = new Vector2(0.5f, 0.5f);
             pRT.pivot     = new Vector2(0.5f, 0.5f);
             pRT.anchoredPosition = new Vector2(260, 70); // Placed safely in upper right, away from all default HUD
-            pRT.sizeDelta        = new Vector2(346, 298);
+            pRT.sizeDelta        = new Vector2(346, 334);
             var pImg = panelRoot.AddComponent<Image>();
             UITheme.ApplySlicedSprite(pImg, spPanelWood, Color.white);
             pImg.raycastTarget = true;
@@ -441,6 +453,10 @@ namespace FarmingSystem
             CreateButton(panelRoot.transform, "5x", new Vector2(166, -208), new Vector2(40, 22), () => OnSetSpeed(5f), new Color(0.2f, 0.35f, 0.45f));
             CreateButton(panelRoot.transform, "10x", new Vector2(210, -208), new Vector2(44, 22), () => OnSetSpeed(10f), new Color(0.2f, 0.35f, 0.45f));
             CreateButton(panelRoot.transform, "30x", new Vector2(258, -208), new Vector2(46, 22), () => OnSetSpeed(30f), new Color(0.35f, 0.2f, 0.45f));
+
+            // Ending Cutscene trigger row
+            CreateText(panelRoot.transform, "<b>Ending:</b>", new Vector2(8, -240), new Vector2(80, 26), 12, TextAnchor.MiddleLeft, Color.white);
+            CreateButton(panelRoot.transform, "★ Trigger Ending (Win)", new Vector2(86, -240), new Vector2(218, 26), OnTriggerEnding, UITheme.ForestGreen);
 
             // Hotkey Help footer
             var helpGO = new GameObject("HelpFooter");

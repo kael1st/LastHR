@@ -97,7 +97,7 @@ namespace FarmingSystem
             if (GeneralStoreUI.Instance != null && (GeneralStoreUI.Instance.IsOpen || GeneralStoreUI.Instance.ClosedFrame == frame)) return true;
             if (NoticeBoardUI.Instance != null && (NoticeBoardUI.Instance.IsOpen || NoticeBoardUI.Instance.ClosedFrame == frame)) return true;
             if (StorageUI.Instance != null && (StorageUI.Instance.IsOpen || StorageUI.Instance.ClosedFrame == frame)) return true;
-            if (QuotaManager.Instance != null && QuotaManager.Instance.IsGameOver) return true;
+            if (QuotaManager.Instance != null && (QuotaManager.Instance.IsGameOver || QuotaManager.Instance.IsGameWon)) return true;
             return false;
         }
     }

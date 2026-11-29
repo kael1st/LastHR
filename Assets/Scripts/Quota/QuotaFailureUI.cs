@@ -95,6 +95,8 @@ namespace FarmingSystem
             if (daysSurvivedText != null) daysSurvivedText.text = $"Days Survived: <b>{currentDay} Days</b>";
 
             failurePanelRoot.SetActive(true);
+            AudioManager.EnsureInstance().PlayBGM(BGMTrack.CutsceneSerious, 0.9f);
+            AudioManager.Play(SFXType.QuotaFail, 0.95f);
         }
 
         public void HideFailureScreen()
@@ -107,6 +109,7 @@ namespace FarmingSystem
 
         private void OnRestartClicked()
         {
+            AudioManager.Play(SFXType.UIClick);
             if (QuotaManager.Instance != null)
             {
                 QuotaManager.Instance.RestartRun();
@@ -121,6 +124,7 @@ namespace FarmingSystem
 
         private void OnMainMenuClicked()
         {
+            AudioManager.Play(SFXType.UIClick);
             if (QuotaManager.Instance != null)
             {
                 QuotaManager.Instance.ReturnToMainMenu();

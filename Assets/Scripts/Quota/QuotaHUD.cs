@@ -76,9 +76,10 @@ namespace FarmingSystem
 
         public void UpdateDisplay(int quotaIndex, long currentProgress, long targetAmount, int daysRemaining)
         {
+            int totalQuotas = QuotaManager.Instance != null ? QuotaManager.Instance.TotalQuotasToWin : 5;
             if (quotaTitleText != null)
             {
-                quotaTitleText.text = $"QUOTA #{quotaIndex}";
+                quotaTitleText.text = $"QUOTA #{quotaIndex} / {totalQuotas}";
             }
 
             float ratio = targetAmount > 0 ? Mathf.Clamp01((float)currentProgress / targetAmount) : 0f;
@@ -119,11 +120,16 @@ namespace FarmingSystem
             if (advanceEarlyButton != null)
             {
                 advanceEarlyButton.gameObject.SetActive(isMet);
+                if (advanceEarlyButtonText != null)
+                {
+                    advanceEarlyButtonText.text = quotaIndex >= totalQuotas ? "FINISH ★" : "DELIVER ★";
+                }
             }
         }
 
         private void OnQuotaMet(int quotaIndex)
         {
+            AudioManager.Play(SFXType.QuotaMet, 0.85f);
             if (advanceEarlyButton != null)
             {
                 advanceEarlyButton.gameObject.SetActive(true);
@@ -140,6 +146,7 @@ namespace FarmingSystem
 
         private void OnAdvanceEarlyClicked()
         {
+            AudioManager.Play(SFXType.UIClick, 0.85f);
             if (QuotaManager.Instance != null && QuotaManager.Instance.IsQuotaMet)
             {
                 QuotaManager.Instance.AdvanceToNextQuota();

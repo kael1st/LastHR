@@ -25,6 +25,7 @@ namespace FarmingSystem.Editor
             Test_OpeningCutsceneNarrativeAndSkip(ref passed, ref failed);
             Test_GameplaySceneInitialization(ref passed, ref failed);
             Test_QuotaEconomyAndProgression(ref passed, ref failed);
+            Test_Quota5VictoryCondition(ref passed, ref failed);
             Test_QuotaDeadlineFailureAndGameOver(ref passed, ref failed);
             Test_TimeRewindQuotaPreservation(ref passed, ref failed);
             Test_RunRestartCleanliness(ref passed, ref failed);
@@ -168,6 +169,9 @@ namespace FarmingSystem.Editor
 
             var failureUI = Object.FindObjectOfType<QuotaFailureUI>();
             Assert(failureUI != null, "Gameplay_QuotaFailureUIExists", ref passed, ref failed);
+
+            var victoryUI = Object.FindObjectOfType<VictoryCutsceneUI>();
+            Assert(victoryUI != null, "Gameplay_VictoryCutsceneUIExists", ref passed, ref failed);
         }
 
         private static void Test_QuotaEconomyAndProgression(ref int passed, ref int failed)
@@ -209,6 +213,46 @@ namespace FarmingSystem.Editor
             Assert(q4 == 2000, "Quota_Target4Is2000G", ref passed, ref failed);
             Assert(q5 == 3500, "Quota_Target5Is3500G", ref passed, ref failed);
             Assert(q5 > q4 && q4 > q3, "Quota_TargetScalesProgressively", ref passed, ref failed);
+        }
+
+        private static void Test_Quota5VictoryCondition(ref int passed, ref int failed)
+        {
+            var qm = Object.FindObjectOfType<QuotaManager>();
+            var tm = Object.FindObjectOfType<TimeManager>();
+            Assert(qm != null && tm != null, "Victory_ManagersAvailable", ref passed, ref failed);
+            Assert(qm.TotalQuotasToWin == 5, "Victory_TotalQuotasIs5", ref passed, ref failed);
+
+            bool victoryEventFired = false;
+            int completedQuotas = 0;
+            System.Action<int, long, int> handler = (q, g, d) =>
+            {
+                victoryEventFired = true;
+                completedQuotas = q;
+            };
+            qm.OnVictory += handler;
+
+            try
+            {
+                qm.InitializeQuotaState(5, 10);
+                Assert(qm.CurrentQuotaIndex == 5, "Victory_OnQuota5", ref passed, ref failed);
+                Assert(!qm.IsGameWon, "Victory_NotWonInitially", ref passed, ref failed);
+
+                qm.RegisterSale(null, 10, 3500);
+                Assert(qm.IsQuotaMet, "Victory_Quota5MetAt3500G", ref passed, ref failed);
+
+                qm.AdvanceToNextQuota(11);
+                Assert(qm.IsGameWon, "Victory_IsGameWonTrueAfterQuota5", ref passed, ref failed);
+                Assert(victoryEventFired && completedQuotas == 5, "Victory_OnVictoryEventFiredFor5Quotas", ref passed, ref failed);
+                Assert(tm.IsTimePaused, "Victory_TimeIsPaused", ref passed, ref failed);
+
+                qm.InitializeQuotaState(1, 1);
+                tm.SetTimePaused(false);
+                Assert(!qm.IsGameWon, "Victory_ClearedOnReset", ref passed, ref failed);
+            }
+            finally
+            {
+                qm.OnVictory -= handler;
+            }
         }
 
         private static void Test_QuotaDeadlineFailureAndGameOver(ref int passed, ref int failed)

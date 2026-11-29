@@ -315,10 +315,12 @@ namespace FarmingSystem
                 UpdateCoinDisplay(CurrencyManager.Instance.Coins);
 
             SetMode(currentMode, forceRefresh: true);
+            AudioManager.Play(SFXType.UIOpen, 0.85f);
         }
 
         public void CloseVendor()
         {
+            if (isOpen) AudioManager.Play(SFXType.UIClose, 0.85f);
             isOpen = false;
             closedFrame = Time.frameCount;
             if (modalRoot != null) modalRoot.SetActive(false);

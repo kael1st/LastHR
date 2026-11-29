@@ -26,6 +26,12 @@ namespace FarmingSystem
         [Header("Settings UI Controls")]
         [SerializeField] private Slider masterVolumeSlider;
         [SerializeField] private Text masterVolumeText;
+        [SerializeField] private Slider bgmVolumeSlider;
+        [SerializeField] private Text bgmVolumeText;
+        [SerializeField] private Toggle bgmMuteToggle;
+        [SerializeField] private Slider sfxVolumeSlider;
+        [SerializeField] private Text sfxVolumeText;
+        [SerializeField] private Toggle sfxMuteToggle;
         [SerializeField] private Toggle fullscreenToggle;
         [SerializeField] private Button settingsCloseButton;
 
@@ -34,6 +40,7 @@ namespace FarmingSystem
         private int selectedIndex = -1;
         private Vector3 lastMousePos;
         private bool isStartingGame = false;
+        private bool isSyncingAudioUI = false;
 
         private void Awake()
         {
@@ -49,11 +56,39 @@ namespace FarmingSystem
             if (settingsCloseButton != null)
                 settingsCloseButton.onClick.AddListener(CloseSettings);
 
+            var audioMgr = AudioManager.EnsureInstance();
+
+            if (bgmVolumeSlider == null || sfxVolumeSlider == null)
+            {
+                EnsureAudioSettingsControls();
+            }
+
             if (masterVolumeSlider != null)
             {
                 masterVolumeSlider.onValueChanged.AddListener(OnVolumeChanged);
-                masterVolumeSlider.value = AudioListener.volume;
             }
+
+            if (bgmVolumeSlider != null)
+            {
+                bgmVolumeSlider.onValueChanged.AddListener(OnBgmVolumeChanged);
+            }
+
+            if (bgmMuteToggle != null)
+            {
+                bgmMuteToggle.onValueChanged.AddListener(OnBgmMuteToggled);
+            }
+
+            if (sfxVolumeSlider != null)
+            {
+                sfxVolumeSlider.onValueChanged.AddListener(OnSfxVolumeChanged);
+            }
+
+            if (sfxMuteToggle != null)
+            {
+                sfxMuteToggle.onValueChanged.AddListener(OnSfxMuteToggled);
+            }
+
+            SyncAudioUI();
 
             if (fullscreenToggle != null)
             {
@@ -153,12 +188,14 @@ namespace FarmingSystem
             }
             if (EventSystem.current != null && menuButtons[idx] != null)
                 EventSystem.current.SetSelectedGameObject(menuButtons[idx].gameObject);
+            AudioManager.Play(SFXType.UIHover, 0.75f, 0.04f);
         }
 
         public void OnStartGameClicked()
         {
             if (isStartingGame) return;
             isStartingGame = true;
+            AudioManager.Play(SFXType.UIClick);
             StartCoroutine(StartGameTransitionRoutine());
         }
 
@@ -218,32 +255,209 @@ namespace FarmingSystem
 
         public void OpenSettings()
         {
+            AudioManager.Play(SFXType.UIOpen);
+            SyncAudioUI();
             if (settingsPanel != null)
                 settingsPanel.SetActive(true);
         }
 
         public void CloseSettings()
         {
+            AudioManager.Play(SFXType.UIClose);
             if (settingsPanel != null)
                 settingsPanel.SetActive(false);
         }
 
         public void OnVolumeChanged(float val)
         {
-            AudioListener.volume = Mathf.Clamp01(val);
+            if (isSyncingAudioUI) return;
+            AudioManager.EnsureInstance().SetMasterVolume(val);
             if (masterVolumeText != null)
-            {
                 masterVolumeText.text = $"{Mathf.RoundToInt(val * 100f)}%";
+        }
+
+        public void OnBgmVolumeChanged(float val)
+        {
+            if (isSyncingAudioUI) return;
+            AudioManager.EnsureInstance().SetBgmVolume(val);
+            SyncAudioUI();
+        }
+
+        public void OnSfxVolumeChanged(float val)
+        {
+            if (isSyncingAudioUI) return;
+            AudioManager.EnsureInstance().SetSfxVolume(val);
+            SyncAudioUI();
+        }
+
+        public void OnBgmMuteToggled(bool muted)
+        {
+            if (isSyncingAudioUI) return;
+            AudioManager.EnsureInstance().SetBgmMuted(muted);
+            AudioManager.Play(SFXType.UIClick, 0.8f);
+            SyncAudioUI();
+        }
+
+        public void OnSfxMuteToggled(bool muted)
+        {
+            if (isSyncingAudioUI) return;
+            AudioManager.EnsureInstance().SetSfxMuted(muted);
+            if (!muted) AudioManager.Play(SFXType.UIClick, 0.8f);
+            SyncAudioUI();
+        }
+
+        private void SyncAudioUI()
+        {
+            var audioMgr = AudioManager.EnsureInstance();
+            isSyncingAudioUI = true;
+
+            if (masterVolumeSlider != null) masterVolumeSlider.value = audioMgr.MasterVolume;
+            if (masterVolumeText != null) masterVolumeText.text = $"{Mathf.RoundToInt(audioMgr.MasterVolume * 100f)}%";
+
+            if (bgmVolumeSlider != null) bgmVolumeSlider.value = audioMgr.BgmVolume;
+            if (bgmVolumeText != null)
+                bgmVolumeText.text = audioMgr.IsBgmMuted ? "MUTED" : $"{Mathf.RoundToInt(audioMgr.BgmVolume * 100f)}%";
+            if (bgmMuteToggle != null) bgmMuteToggle.isOn = audioMgr.IsBgmMuted;
+
+            if (sfxVolumeSlider != null) sfxVolumeSlider.value = audioMgr.SfxVolume;
+            if (sfxVolumeText != null)
+                sfxVolumeText.text = audioMgr.IsSfxMuted ? "MUTED" : $"{Mathf.RoundToInt(audioMgr.SfxVolume * 100f)}%";
+            if (sfxMuteToggle != null) sfxMuteToggle.isOn = audioMgr.IsSfxMuted;
+
+            isSyncingAudioUI = false;
+        }
+
+        private void EnsureAudioSettingsControls()
+        {
+            if (settingsPanel == null || masterVolumeSlider == null) return;
+            Transform settingsBox = settingsPanel.transform.Find("SettingsBox");
+            if (settingsBox == null) return;
+
+            var boxRT = settingsBox.GetComponent<RectTransform>();
+            if (boxRT != null && boxRT.sizeDelta.y < 600f)
+                boxRT.sizeDelta = new Vector2(boxRT.sizeDelta.x, 620f);
+
+            // Shift Fullscreen row and ControlsCard down to make room for BGM & SFX rows
+            Transform ctrlCard = settingsBox.Find("ControlsCard");
+            if (ctrlCard != null)
+            {
+                var ccRT = ctrlCard.GetComponent<RectTransform>();
+                if (ccRT != null) ccRT.anchoredPosition = new Vector2(0f, -88f);
+            }
+
+            if (fullscreenToggle != null)
+            {
+                var fsRT = fullscreenToggle.GetComponent<RectTransform>();
+                if (fsRT != null) fsRT.anchoredPosition = new Vector2(fsRT.anchoredPosition.x, -206f);
+            }
+
+            foreach (var txt in settingsBox.GetComponentsInChildren<Text>(true))
+            {
+                if (txt.transform.parent == settingsBox && txt.text == "Fullscreen Mode")
+                {
+                    var rt = txt.GetComponent<RectTransform>();
+                    if (rt != null) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -208f);
+                    break;
+                }
+            }
+
+            Font font = masterVolumeText != null ? masterVolumeText.font : UITheme.GetDefaultFont();
+
+            if (bgmVolumeSlider == null)
+            {
+                CreateAudioRow(settingsBox, "BGM Volume", -126f, font,
+                    out bgmVolumeSlider, out bgmVolumeText, out bgmMuteToggle);
+            }
+
+            if (sfxVolumeSlider == null)
+            {
+                CreateAudioRow(settingsBox, "SFX Volume", -166f, font,
+                    out sfxVolumeSlider, out sfxVolumeText, out sfxMuteToggle);
+            }
+        }
+
+        private void CreateAudioRow(
+            Transform parent,
+            string labelTitle,
+            float yPos,
+            Font font,
+            out Slider slider,
+            out Text valueText,
+            out Toggle muteToggle)
+        {
+            // Label
+            var lblGO = new GameObject(labelTitle + "Label");
+            lblGO.transform.SetParent(parent, false);
+            var lRT = lblGO.AddComponent<RectTransform>();
+            lRT.anchorMin = new Vector2(0f, 1f); lRT.anchorMax = new Vector2(0f, 1f);
+            lRT.pivot = new Vector2(0f, 1f);
+            lRT.anchoredPosition = new Vector2(44f, yPos);
+            lRT.sizeDelta = new Vector2(165f, 26f);
+            var lbl = lblGO.AddComponent<Text>();
+            lbl.font = font; lbl.fontSize = 14; lbl.fontStyle = FontStyle.Bold;
+            lbl.alignment = TextAnchor.MiddleLeft;
+            lbl.color = new Color(0.92f, 0.90f, 0.86f, 1f);
+            lbl.text = labelTitle;
+            UITheme.AddTextShadow(lblGO);
+
+            // Clone masterVolumeSlider for exact visual match
+            var sliderGO = Instantiate(masterVolumeSlider.gameObject, parent);
+            sliderGO.name = labelTitle + "Slider";
+            var sRT = sliderGO.GetComponent<RectTransform>();
+            sRT.anchoredPosition = new Vector2(220f, yPos);
+            slider = sliderGO.GetComponent<Slider>();
+            slider.onValueChanged.RemoveAllListeners();
+
+            // Value % Text
+            var valGO = new GameObject(labelTitle + "Value");
+            valGO.transform.SetParent(parent, false);
+            var vRT = valGO.AddComponent<RectTransform>();
+            vRT.anchorMin = new Vector2(0f, 1f); vRT.anchorMax = new Vector2(0f, 1f);
+            vRT.pivot = new Vector2(0f, 1f);
+            vRT.anchoredPosition = new Vector2(482f, yPos);
+            vRT.sizeDelta = new Vector2(64f, 26f);
+            valueText = valGO.AddComponent<Text>();
+            valueText.font = font; valueText.fontSize = 13; valueText.fontStyle = FontStyle.Bold;
+            valueText.alignment = TextAnchor.MiddleLeft;
+            valueText.color = new Color(0.95f, 0.78f, 0.36f, 1f);
+            UITheme.AddTextShadow(valGO);
+
+            // Mute Toggle (cloned from fullscreenToggle if available)
+            muteToggle = null;
+            if (fullscreenToggle != null)
+            {
+                var muteGO = Instantiate(fullscreenToggle.gameObject, parent);
+                muteGO.name = labelTitle + "MuteToggle";
+                var mRT = muteGO.GetComponent<RectTransform>();
+                mRT.anchoredPosition = new Vector2(548f, yPos + 1f);
+                mRT.sizeDelta = new Vector2(24f, 24f);
+                muteToggle = muteGO.GetComponent<Toggle>();
+                muteToggle.onValueChanged.RemoveAllListeners();
+
+                var mLblGO = new GameObject("MuteText");
+                mLblGO.transform.SetParent(parent, false);
+                var mlRT = mLblGO.AddComponent<RectTransform>();
+                mlRT.anchorMin = new Vector2(0f, 1f); mlRT.anchorMax = new Vector2(0f, 1f);
+                mlRT.pivot = new Vector2(0f, 1f);
+                mlRT.anchoredPosition = new Vector2(578f, yPos);
+                mlRT.sizeDelta = new Vector2(52f, 26f);
+                var mLbl = mLblGO.AddComponent<Text>();
+                mLbl.font = font; mLbl.fontSize = 11; mLbl.fontStyle = FontStyle.Bold;
+                mLbl.alignment = TextAnchor.MiddleLeft;
+                mLbl.color = new Color(0.80f, 0.76f, 0.70f, 1f);
+                mLbl.text = "Mute";
             }
         }
 
         public void OnFullscreenToggled(bool isFullscreen)
         {
+            AudioManager.Play(SFXType.UIClick, 0.8f);
             Screen.fullScreen = isFullscreen;
         }
 
         public void OnQuitClicked()
         {
+            AudioManager.Play(SFXType.UIClick);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

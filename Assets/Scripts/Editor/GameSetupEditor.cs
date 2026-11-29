@@ -701,9 +701,28 @@ namespace FarmingSystem.Editor
             if (failureUI == null) failureUI = canvasObj.AddComponent<QuotaFailureUI>();
             failureUI.BuildFailureUI();
 
+            VictoryCutsceneUI victoryUI = canvasObj.GetComponent<VictoryCutsceneUI>();
+            if (victoryUI == null) victoryUI = canvasObj.AddComponent<VictoryCutsceneUI>();
+            Sprite playerIdleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Character/player_idle_down.png");
+            Sprite vic1 = EnsureSpriteImport("Assets/Sprites/Cutscene/victory_1_freedom.png") ?? EnsureSpriteImport("Assets/Sprites/Cutscene/victory_1_freedom.jpg");
+            Sprite vic2 = EnsureSpriteImport("Assets/Sprites/Cutscene/victory_2_feast.png") ?? EnsureSpriteImport("Assets/Sprites/Cutscene/victory_2_feast.jpg");
+            Sprite vic3 = EnsureSpriteImport("Assets/Sprites/Cutscene/victory_3_happy_life.png") ?? EnsureSpriteImport("Assets/Sprites/Cutscene/victory_3_happy_life.jpg");
+            victoryUI.SetSlideGraphics(new Sprite[] { vic1, vic2, vic3 });
+            if (playerIdleSprite != null)
+            {
+                var vso = new SerializedObject(victoryUI);
+                var pProp = vso.FindProperty("playerSprite");
+                if (pProp != null)
+                {
+                    pProp.objectReferenceValue = playerIdleSprite;
+                    vso.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            victoryUI.BuildVictoryUI();
+
             EditorSceneManager.MarkSceneDirty(gameplayScene);
             EditorSceneManager.SaveScene(gameplayScene, GAMEPLAY_SCENE_PATH);
-            Debug.Log("<color=green>[Last Harvest] QuotaManager, QuotaHUD, and QuotaFailureUI configured and saved in SampleScene!</color>");
+            Debug.Log("<color=green>[Last Harvest] QuotaManager, QuotaHUD, QuotaFailureUI, and VictoryCutsceneUI configured and saved in SampleScene!</color>");
         }
 
         // ── Helper UI Construction Utilities ──

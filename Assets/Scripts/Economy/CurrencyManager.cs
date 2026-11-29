@@ -70,6 +70,7 @@ namespace FarmingSystem
 
             OnCoinsAdded?.Invoke(amount);
             OnCoinsChanged?.Invoke(currentCoins);
+            AudioManager.Play(SFXType.CoinTrade, 0.8f, 0.04f);
             return true;
         }
 
@@ -86,12 +87,14 @@ namespace FarmingSystem
 
             if (currentCoins < amount)
             {
+                AudioManager.Play(SFXType.UIError, 0.7f);
                 return false; // Insufficient funds
             }
 
             currentCoins -= amount;
             OnCoinsSpent?.Invoke(amount);
             OnCoinsChanged?.Invoke(currentCoins);
+            AudioManager.Play(SFXType.CoinTrade, 0.75f, 0.04f);
             return true;
         }
 
