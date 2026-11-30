@@ -62,6 +62,9 @@ namespace FarmingSystem
             {
                 gameObject.AddComponent<SleepTransitionController>();
             }
+
+            // Ensure all village buildings have interiors and indoor NPCs
+            VillageInteriorBuilder.EnsureAllBuildingInteriors();
         }
 
         private void OnDestroy()

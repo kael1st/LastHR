@@ -52,7 +52,6 @@ namespace FarmingSystem.Editor
                 }
             }
 
-            RepositionStreetVendor();
             SetupNPCs(worldRoot.transform, font);
             FarmingSystem.Village.ForestBorderBuilder.BuildIfNeeded();
             SetupLocationZones(worldRoot.transform);
@@ -318,17 +317,6 @@ namespace FarmingSystem.Editor
             return intSpawn.transform;
         }
 
-        private static void RepositionStreetVendor()
-        {
-            GameObject vendor = GameObject.Find("TheMerchant");
-            if (vendor != null)
-            {
-                vendor.transform.position = new Vector3(4.2f, 1.8f, 0f);
-                if (vendor.GetComponent<TopDownYOrder>() == null)
-                    vendor.AddComponent<TopDownYOrder>();
-            }
-        }
-
         private static void SetupNPCs(Transform parent, Font font)
         {
             CreateNPC(parent, "NPC_Bram", "NPC_Bram", "npc_old_farmer", new Vector3(-4.5f, 0.9f, 0f), font);
@@ -486,13 +474,13 @@ namespace FarmingSystem.Editor
             TextMesh tm = promptObj.AddComponent<TextMesh>();
             tm.text = text;
             tm.font = font;
-            tm.fontSize = 24;
-            tm.characterSize = 0.05f;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.alignment = TextAlignment.Center;
-            tm.color = new Color(1f, 0.95f, 0.65f, 1f);
+            tm.fontSize = 44;
+            tm.characterSize = 0.025f;
+            tm.anchor = TextAnchor.MiddleLeft;
+            tm.alignment = TextAlignment.Left;
             var mr = promptObj.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 2500;
+            if (mr != null) mr.sortingOrder = 5002;
+            InteractionPromptBubble.AttachOrUpgrade(promptObj, PromptStyle.Auto, text);
             promptObj.SetActive(false);
             return promptObj;
         }

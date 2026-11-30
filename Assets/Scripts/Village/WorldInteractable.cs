@@ -15,7 +15,7 @@ namespace FarmingSystem
         [SerializeField] private TextMesh promptTextMesh;
         [SerializeField] private SpriteRenderer highlightTarget;
 
-        public UnityEvent onInteract;
+        public UnityEvent onInteract = new UnityEvent();
 
         private Transform playerTransform;
         private bool isPlayerInRange = false;
@@ -27,6 +27,21 @@ namespace FarmingSystem
             {
                 promptLabel = value;
                 if (promptTextMesh != null) promptTextMesh.text = $"[E] {promptLabel}";
+                if (interactionPrompt != null)
+                    InteractionPromptBubble.AttachOrUpgrade(interactionPrompt, PromptStyle.Auto, promptLabel);
+            }
+        }
+
+        public void ConfigurePrompt(GameObject promptObj, TextMesh textMesh, SpriteRenderer highlight = null)
+        {
+            interactionPrompt = promptObj;
+            promptTextMesh = textMesh;
+            highlightTarget = highlight;
+            if (promptTextMesh != null) promptTextMesh.text = $"[E] {promptLabel}";
+            if (interactionPrompt != null)
+            {
+                InteractionPromptBubble.AttachOrUpgrade(interactionPrompt, PromptStyle.Auto, promptLabel);
+                interactionPrompt.SetActive(false);
             }
         }
 
@@ -39,7 +54,10 @@ namespace FarmingSystem
                 promptTextMesh.text = $"[E] {promptLabel}";
 
             if (interactionPrompt != null)
+            {
+                InteractionPromptBubble.AttachOrUpgrade(interactionPrompt, PromptStyle.Auto, promptLabel);
                 interactionPrompt.SetActive(false);
+            }
         }
 
         private void Update()

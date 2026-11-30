@@ -57,8 +57,8 @@ namespace FarmingSystem.Editor
             // 3. Centralized Currency System
             SetupCurrencyManager();
 
-            // 4. Interactive Merchant NPC / Stall in the world
-            SetupStreetVendor(vendorStall, defaultFont);
+            // 4. Remove legacy StreetVendor / TheMerchant stall if present
+            RemoveStreetVendor();
 
             // 5. Merchant Shop Manager (2-minute rotating catalog)
             SetupMerchantShopManager();
@@ -154,66 +154,12 @@ namespace FarmingSystem.Editor
             cmSo.ApplyModifiedProperties();
         }
 
-        private static void SetupStreetVendor(Sprite vendorStall, Font font)
+        private static void RemoveStreetVendor()
         {
             GameObject vendorObj = GameObject.Find("TheMerchant");
-            if (vendorObj == null) vendorObj = GameObject.Find("StreetVendor");
-            if (vendorObj == null) vendorObj = new GameObject("TheMerchant");
-            vendorObj.name = "TheMerchant";
-
-            vendorObj.transform.position = new Vector3(3.6f, 0.2f, 0f);
-
-            SpriteRenderer sr = vendorObj.GetComponent<SpriteRenderer>();
-            if (sr == null) sr = vendorObj.AddComponent<SpriteRenderer>();
-            sr.sprite = vendorStall;
-            sr.sortingOrder = 2;
-
-            BoxCollider2D col = vendorObj.GetComponent<BoxCollider2D>();
-            if (col == null) col = vendorObj.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(1.5f, 1.5f);
-            col.isTrigger = true;
-
-            StreetVendor vendor = vendorObj.GetComponent<StreetVendor>();
-            if (vendor == null) vendor = vendorObj.AddComponent<StreetVendor>();
-
-            Transform existingPrompt = vendorObj.transform.Find("InteractionPrompt");
-            GameObject promptObj;
-            if (existingPrompt != null)
-            {
-                promptObj = existingPrompt.gameObject;
-            }
-            else
-            {
-                promptObj = new GameObject("InteractionPrompt");
-                promptObj.transform.SetParent(vendorObj.transform, false);
-                promptObj.transform.localPosition = new Vector3(0f, 1.15f, 0f);
-
-                TextMesh tm = promptObj.AddComponent<TextMesh>();
-                tm.text = "[E] The Merchant";
-                tm.font = font;
-                tm.fontSize = 24;
-                tm.characterSize = 0.055f;
-                tm.anchor = TextAnchor.MiddleCenter;
-                tm.alignment = TextAlignment.Center;
-                tm.color = new Color(1.0f, 0.95f, 0.6f);
-
-                MeshRenderer mr = promptObj.GetComponent<MeshRenderer>();
-                if (mr != null)
-                {
-                    mr.sortingOrder = 20;
-                }
-            }
-
-            TextMesh promptTm = promptObj.GetComponent<TextMesh>();
-            if (promptTm != null) promptTm.text = "[E] The Merchant";
-            promptObj.SetActive(false);
-
-            SerializedObject vendorSo = new SerializedObject(vendor);
-            vendorSo.FindProperty("vendorName").stringValue = "The Merchant";
-            vendorSo.FindProperty("interactDistance").floatValue = 2.4f;
-            vendorSo.FindProperty("stallRenderer").objectReferenceValue = sr;
-            vendorSo.FindProperty("interactionPrompt").objectReferenceValue = promptObj;
-            vendorSo.ApplyModifiedProperties();
+            if (vendorObj != null) Object.DestroyImmediate(vendorObj);
+            GameObject legacyObj = GameObject.Find("StreetVendor");
+            if (legacyObj != null) Object.DestroyImmediate(legacyObj);
         }
 
         private static void SetupMerchantShopManager()

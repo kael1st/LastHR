@@ -104,23 +104,22 @@ namespace FarmingSystem
             {
                 promptObj = existing.gameObject;
                 promptText = existing.GetComponent<TextMesh>();
+                InteractionPromptBubble.AttachOrUpgrade(promptObj, PromptStyle.WaterDrop, "Refill Watering Can");
                 return;
             }
 
             promptObj = new GameObject("WellPrompt");
             promptObj.transform.SetParent(transform, false);
             promptObj.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            promptObj.transform.localScale = new Vector3(0.1f, 0.1f, 1f);
 
             promptText = promptObj.AddComponent<TextMesh>();
             promptText.text = "[E] Refill Watering Can";
-            promptText.fontSize = 26;
-            promptText.alignment = TextAlignment.Center;
-            promptText.anchor = TextAnchor.MiddleCenter;
-            promptText.color = new Color(0.70f, 0.94f, 1f, 1f);
+            promptText.fontSize = 44;
+            promptText.characterSize = 0.025f;
+            promptText.alignment = TextAlignment.Left;
+            promptText.anchor = TextAnchor.MiddleLeft;
 
-            var mr = promptObj.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 5000;
+            InteractionPromptBubble.AttachOrUpgrade(promptObj, PromptStyle.WaterDrop, "Refill Watering Can");
             promptObj.SetActive(false);
         }
     }

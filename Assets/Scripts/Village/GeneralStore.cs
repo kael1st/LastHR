@@ -14,12 +14,16 @@ namespace FarmingSystem
         {
             interactable = GetComponent<WorldInteractable>();
             if (interactable != null)
+            {
+                if (interactable.onInteract == null)
+                    interactable.onInteract = new UnityEngine.Events.UnityEvent();
                 interactable.onInteract.AddListener(OpenStore);
+            }
         }
 
         private void OnDestroy()
         {
-            if (interactable != null)
+            if (interactable != null && interactable.onInteract != null)
                 interactable.onInteract.RemoveListener(OpenStore);
         }
 

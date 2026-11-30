@@ -26,6 +26,8 @@ namespace FarmingSystem
         private int nextEntryIndex = 0;
 
         public NPCProfileData Profile => profile;
+        public bool IsPlayerInRange => isPlayerInRange;
+        public Transform PlayerTransform => playerTransform;
 
         private void Awake()
         {
@@ -41,7 +43,16 @@ namespace FarmingSystem
             if (promptTextMesh != null && profile != null)
                 promptTextMesh.text = $"[E] {profile.npcName}";
 
+            if (interactionPrompt != null)
+            {
+                string npcLabel = profile != null ? profile.npcName : "Talk";
+                InteractionPromptBubble.AttachOrUpgrade(interactionPrompt, PromptStyle.SpeechCloud, npcLabel);
+            }
+
             SetPromptActive(false);
+
+            if (GetComponent<NPCWanderController>() == null)
+                gameObject.AddComponent<NPCWanderController>();
         }
 
         private void Update()

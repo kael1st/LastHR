@@ -47,6 +47,9 @@ namespace FarmingSystem
             var playerObj = GameObject.FindWithTag("Player");
             if (playerObj != null) playerTransform = playerObj.transform;
 
+            if (interactionPrompt != null)
+                InteractionPromptBubble.AttachOrUpgrade(interactionPrompt, PromptStyle.MerchantTag, vendorName);
+
             SetPromptActive(false);
             SetHighlight(false);
         }
