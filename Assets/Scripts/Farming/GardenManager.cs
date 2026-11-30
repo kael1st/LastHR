@@ -26,6 +26,7 @@ namespace FarmingSystem
 
         public int CurrentDay => currentDay;
         public string Season => season;
+        public bool IsRewinding { get; private set; }
 
         /// <summary>Stack of daily snapshots. Each AdvanceDay pushes the previous day's state.</summary>
         private Stack<GameStateSnapshot> snapshotHistory = new Stack<GameStateSnapshot>();
@@ -45,6 +46,22 @@ namespace FarmingSystem
             Instance = this;
             RefreshPlotsList();
             AutoPopulateDatabases();
+        }
+
+        private void Start()
+        {
+            // Ensure VillageWell has WaterWell component so players can refill their Watering Can
+            GameObject wellObj = GameObject.Find("VillageWell");
+            if (wellObj != null && wellObj.GetComponent<WaterWell>() == null)
+            {
+                wellObj.AddComponent<WaterWell>();
+            }
+
+            // Ensure SleepTransitionController exists for cinematic day-end sleep transitions
+            if (SleepTransitionController.Instance == null && FindObjectOfType<SleepTransitionController>() == null)
+            {
+                gameObject.AddComponent<SleepTransitionController>();
+            }
         }
 
         private void OnDestroy()
@@ -98,6 +115,21 @@ namespace FarmingSystem
             {
                 if (crop != null && !knownCrops.Contains(crop))
                     knownCrops.Add(crop);
+            }
+        }
+
+        /// <summary>
+        /// Triggers the cinematic eyelid sleep transition, advancing the day while eyes are closed.
+        /// </summary>
+        public void AdvanceDayWithSleepTransition()
+        {
+            if (SleepTransitionController.Instance != null)
+            {
+                SleepTransitionController.Instance.PlaySleepTransition();
+            }
+            else
+            {
+                AdvanceDay();
             }
         }
 
@@ -157,14 +189,22 @@ namespace FarmingSystem
             }
 
             var snapshot = snapshotHistory.Pop();
-            ApplySnapshot(snapshot);
-            AudioManager.Play(SFXType.TimeRewind, 0.9f);
+            IsRewinding = true;
+            try
+            {
+                ApplySnapshot(snapshot);
+                AudioManager.Play(SFXType.TimeRewind, 0.9f);
 
-            // Reset clock to start of the restored day
-            if (TimeManager.Instance != null)
-                TimeManager.Instance.ResetToStartOfDay();
+                // Reset clock to start of the restored day
+                if (TimeManager.Instance != null)
+                    TimeManager.Instance.ResetToStartOfDay();
 
-            OnDayChanged?.Invoke(currentDay, season);
+                OnDayChanged?.Invoke(currentDay, season);
+            }
+            finally
+            {
+                IsRewinding = false;
+            }
 
             if (InventoryUI.Instance != null)
             {
@@ -182,6 +222,7 @@ namespace FarmingSystem
             snap.day    = currentDay;
             snap.season = season;
             snap.coins  = CurrencyManager.Instance != null ? CurrencyManager.Instance.Coins : 0;
+            snap.wateringCanPercent = PlayerInventory.Instance != null ? PlayerInventory.Instance.WateringCanPercent : 100f;
 
             // Inventory
             if (PlayerInventory.Instance != null)
@@ -218,6 +259,11 @@ namespace FarmingSystem
             if (qm != null)
                 qm.CaptureSnapshot(snap);
 
+            // Chapter 1 Progression
+            var ch1 = Chapter1ProgressionManager.Instance != null ? Chapter1ProgressionManager.Instance : FindObjectOfType<Chapter1ProgressionManager>();
+            if (ch1 != null)
+                ch1.CaptureSnapshot(snap);
+
             return snap;
         }
 
@@ -228,11 +274,18 @@ namespace FarmingSystem
             season     = snap.season;
             if (CurrencyManager.Instance != null)
                 CurrencyManager.Instance.SetCoins(snap.coins);
+            if (PlayerInventory.Instance != null)
+                PlayerInventory.Instance.SetWateringCanPercent(snap.wateringCanPercent);
 
             // Restore quota state
             var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
             if (qm != null)
                 qm.RestoreFromSnapshot(snap);
+
+            // Restore Chapter 1 progression
+            var ch1 = Chapter1ProgressionManager.Instance != null ? Chapter1ProgressionManager.Instance : FindObjectOfType<Chapter1ProgressionManager>();
+            if (ch1 != null)
+                ch1.RestoreFromSnapshot(snap);
 
             // Restore inventory
             if (PlayerInventory.Instance != null && snap.inventorySlots != null)

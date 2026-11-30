@@ -39,7 +39,7 @@ namespace FarmingSystem
 
             if (GardenManager.Instance != null)
             {
-                GardenManager.Instance.AdvanceDay();
+                GardenManager.Instance.AdvanceDayWithSleepTransition();
             }
         }
     }

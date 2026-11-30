@@ -192,6 +192,9 @@ namespace FarmingSystem.Editor
 
             // 6. Village Square Landmarks: Well, Notice Board, Benches, Lanterns
             CreateProp(parent, "VillageWell", LoadVillageSprite("village_well"), new Vector3(2f, 0.8f, 0f), true, new Vector2(1.24f, 0.85f), 0, new Vector2(0f, -0.29f));
+            Transform wellTrans = parent.Find("VillageWell");
+            if (wellTrans != null && wellTrans.GetComponent<WaterWell>() == null)
+                wellTrans.gameObject.AddComponent<WaterWell>();
 
             GameObject boardObj = CreateWorldInteractable(parent, "NoticeBoard", LoadVillageSprite("notice_board"),
                 new Vector3(-0.3f, 2.2f, 0f), new Vector2(1.24f, 0.75f), "Notice Board", font, isTrigger: false);

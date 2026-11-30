@@ -28,7 +28,7 @@ namespace FarmingSystem
         [SerializeField] private Button toggleVisibilityButton;
 
         [Header("Settings")]
-        [SerializeField] private bool startOpen = true;
+        [SerializeField] private bool startOpen = false;
 
         private bool isInternalUpdate = false;
 
@@ -43,7 +43,7 @@ namespace FarmingSystem
             BuildHUD();
 
             if (panelRoot != null)
-                panelRoot.SetActive(startOpen);
+                panelRoot.SetActive(false);
 
             if (TimeManager.Instance != null)
             {

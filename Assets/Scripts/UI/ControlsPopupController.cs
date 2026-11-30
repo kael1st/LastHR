@@ -14,6 +14,10 @@ namespace FarmingSystem.UI
     {
         private static bool hookRegistered;
         private static bool shownThisRun;
+        private static bool hasPendingPopup;
+        private static Transform pendingCanvasTransform;
+        private static Image pendingSourceBg;
+        private static Text pendingSourceText;
 
         private CanvasGroup backdropGroup;
         private RectTransform cardRect;
@@ -35,6 +39,7 @@ namespace FarmingSystem.UI
             if (scene.name == "MainMenu")
             {
                 shownThisRun = false;
+                hasPendingPopup = false;
                 return;
             }
 
@@ -53,7 +58,30 @@ namespace FarmingSystem.UI
             Text sourceText = guideObj.GetComponentInChildren<Text>(true);
             Image sourceBg = guideObj.GetComponent<Image>();
 
+            // Defer until after the Chapter 1 title flash transition if QuotaManager/Chapter1 is present
+            if (Object.FindObjectOfType<QuotaManager>() != null || Object.FindObjectOfType<Chapter1ObjectiveHUD>() != null)
+            {
+                hasPendingPopup = true;
+                pendingCanvasTransform = parentCanvas.transform;
+                pendingSourceBg = sourceBg;
+                pendingSourceText = sourceText;
+                return;
+            }
+
             CreatePopup(parentCanvas.transform, sourceBg, sourceText);
+        }
+
+        /// <summary>
+        /// Shows the deferred Controls popup after the Chapter 1 flash transition completes.
+        /// </summary>
+        public static void ShowPendingPopup()
+        {
+            if (!hasPendingPopup || pendingCanvasTransform == null) return;
+            hasPendingPopup = false;
+            CreatePopup(pendingCanvasTransform, pendingSourceBg, pendingSourceText);
+            pendingCanvasTransform = null;
+            pendingSourceBg = null;
+            pendingSourceText = null;
         }
 
         private static void CreatePopup(Transform canvasTransform, Image sourceBg, Text sourceText)

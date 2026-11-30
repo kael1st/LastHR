@@ -62,6 +62,11 @@ namespace FarmingSystem
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             ResetToStartOfDay();
+
+            if (GetComponent<DayNightCycleManager>() == null && FindObjectOfType<DayNightCycleManager>() == null)
+            {
+                gameObject.AddComponent<DayNightCycleManager>();
+            }
         }
 
         private void OnDestroy()

@@ -23,6 +23,9 @@ namespace FarmingSystem
 
             if (LocationBannerUI.Instance != null)
                 LocationBannerUI.Instance.ShowLocation(locationName, subtitle);
+
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyLocationVisited(locationName);
         }
     }
 }

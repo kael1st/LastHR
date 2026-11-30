@@ -28,7 +28,7 @@ namespace FarmingSystem
         [SerializeField] private ItemData startingHoe;
         [SerializeField] private ItemData startingWateringCan;
         [SerializeField] private ItemData startingSeedPack;
-        [SerializeField] private int startingSeedCount = 15;
+        [SerializeField] private int startingSeedCount = 0;
         [Tooltip("Pocket Watch special item — placed in starting loadout.")]
         [SerializeField] private ItemData startingPocketWatch;
         [Tooltip("Shovel tool — placed in starting loadout to dig up crops/seeds.")]
@@ -36,6 +36,11 @@ namespace FarmingSystem
 
         [Header("Extra Starting Seeds for Testing (Optional)")]
         [SerializeField] private ItemData[] extraStartingItems;
+
+        [Header("Watering Can Settings")]
+        [Range(0f, 100f)]
+        [SerializeField] private float waterPercent = 100f;
+        [SerializeField] private float waterCostPerUse = 10f;
 
         // Events
         public event Action OnInventoryChanged;
@@ -46,6 +51,31 @@ namespace FarmingSystem
         public int TotalSlots => hotbarSize + mainInventorySize;
         public int SelectedSlotIndex => selectedSlotIndex;
         public InventorySlot[] Slots => slots;
+        public float WateringCanPercent => waterPercent;
+        public int WateringCanPercentInt => Mathf.RoundToInt(waterPercent);
+        public bool HasWaterInCan => waterPercent >= waterCostPerUse - 0.01f;
+
+        public bool TryConsumeWater()
+        {
+            if (waterPercent < waterCostPerUse - 0.01f)
+                return false;
+
+            waterPercent = Mathf.Max(0f, waterPercent - waterCostPerUse);
+            NotifyInventoryChanged();
+            return true;
+        }
+
+        public void RefillWateringCan()
+        {
+            waterPercent = 100f;
+            NotifyInventoryChanged();
+        }
+
+        public void SetWateringCanPercent(float percent)
+        {
+            waterPercent = Mathf.Clamp(percent, 0f, 100f);
+            NotifyInventoryChanged();
+        }
 
         private void Awake()
         {

@@ -44,6 +44,7 @@ namespace FarmingSystem
                 QuotaManager.Instance.OnQuotaUpdated  += UpdateDisplay;
                 QuotaManager.Instance.OnQuotaMet      += OnQuotaMet;
                 QuotaManager.Instance.OnQuotaAdvanced += OnQuotaAdvanced;
+                QuotaManager.Instance.OnQuotaActiveChanged += OnQuotaActiveChanged;
 
                 UpdateDisplay(
                     QuotaManager.Instance.CurrentQuotaIndex,
@@ -66,6 +67,7 @@ namespace FarmingSystem
                 QuotaManager.Instance.OnQuotaUpdated  -= UpdateDisplay;
                 QuotaManager.Instance.OnQuotaMet      -= OnQuotaMet;
                 QuotaManager.Instance.OnQuotaAdvanced -= OnQuotaAdvanced;
+                QuotaManager.Instance.OnQuotaActiveChanged -= OnQuotaActiveChanged;
             }
 
             if (Instance == this)
@@ -74,12 +76,47 @@ namespace FarmingSystem
             }
         }
 
+        private void OnQuotaActiveChanged(bool isActive)
+        {
+            if (QuotaManager.Instance != null)
+            {
+                UpdateDisplay(
+                    QuotaManager.Instance.CurrentQuotaIndex,
+                    QuotaManager.Instance.CurrentQuotaProgress,
+                    QuotaManager.Instance.CurrentQuotaTarget,
+                    QuotaManager.Instance.DaysRemaining
+                );
+            }
+        }
+
         public void UpdateDisplay(int quotaIndex, long currentProgress, long targetAmount, int daysRemaining)
         {
+            bool isActive = QuotaManager.Instance == null || QuotaManager.Instance.IsQuotaActive;
             int totalQuotas = QuotaManager.Instance != null ? QuotaManager.Instance.TotalQuotasToWin : 5;
+
+            if (!isActive)
+            {
+                if (quotaTitleText != null)
+                    quotaTitleText.text = "FIRST HARVEST";
+                if (progressBarFill != null)
+                {
+                    progressBarFill.fillAmount = 0f;
+                    progressBarFill.color = UITheme.ForestGreenBright;
+                }
+                if (progressText != null)
+                    progressText.text = "No active quota yet (Tutorial)";
+                if (statusBadgeText != null)
+                    statusBadgeText.text = "<color=#7AD684><b>[SAFE]</b></color>";
+                if (deadlineText != null)
+                    deadlineText.text = "Learn farming & trade first";
+                if (advanceEarlyButton != null)
+                    advanceEarlyButton.gameObject.SetActive(false);
+                return;
+            }
+
             if (quotaTitleText != null)
             {
-                quotaTitleText.text = $"QUOTA #{quotaIndex} / {totalQuotas}";
+                quotaTitleText.text = $"DAILY QUOTA #{quotaIndex}/{totalQuotas}";
             }
 
             float ratio = targetAmount > 0 ? Mathf.Clamp01((float)currentProgress / targetAmount) : 0f;
@@ -102,38 +139,32 @@ namespace FarmingSystem
             {
                 statusBadgeText.text = isMet
                     ? "<color=#7AD684><b>[MET]</b></color>"
-                    : "<color=#F5C451><b>[PENDING]</b></color>";
+                    : "<color=#F5C451><b>[ACTIVE]</b></color>";
             }
 
             if (deadlineText != null)
             {
-                if (daysRemaining <= 1)
+                if (isMet)
                 {
-                    deadlineText.text = "<color=#F27A66><b>⚠ FINAL DAY!</b></color>";
+                    deadlineText.text = "<color=#7AD684><b>✓ Met! Rest to unlock next day</b></color>";
                 }
                 else
                 {
-                    deadlineText.text = $"⏱ <b>{daysRemaining} Days Left</b>";
+                    long remaining = System.Math.Max(0, targetAmount - currentProgress);
+                    deadlineText.text = $"<color=#F27A66><b>⏱ Due Tonight ({remaining:N0} G left)</b></color>";
                 }
             }
 
             if (advanceEarlyButton != null)
             {
-                advanceEarlyButton.gameObject.SetActive(isMet);
-                if (advanceEarlyButtonText != null)
-                {
-                    advanceEarlyButtonText.text = quotaIndex >= totalQuotas ? "FINISH ★" : "DELIVER ★";
-                }
+                // Daily Quota advances only when the day finishes (sleeping/advancing day)
+                advanceEarlyButton.gameObject.SetActive(false);
             }
         }
 
         private void OnQuotaMet(int quotaIndex)
         {
             AudioManager.Play(SFXType.QuotaMet, 0.85f);
-            if (advanceEarlyButton != null)
-            {
-                advanceEarlyButton.gameObject.SetActive(true);
-            }
         }
 
         private void OnQuotaAdvanced(int newQuotaIndex, long newTarget, int newDeadlineDays)

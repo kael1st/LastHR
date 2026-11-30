@@ -113,6 +113,9 @@ namespace FarmingSystem
                 return;
             }
 
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyNPCTalked(profile);
+
             System.Action storeAction = null;
             if (profile.opensMerchantShop)
             {

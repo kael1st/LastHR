@@ -817,7 +817,7 @@ namespace FarmingSystem
             {
                 case PendingAction.NextDay:
                     if (GardenManager.Instance != null)
-                        GardenManager.Instance.AdvanceDay();
+                        GardenManager.Instance.AdvanceDayWithSleepTransition();
                     break;
 
                 case PendingAction.PocketWatch:

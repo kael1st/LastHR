@@ -121,14 +121,23 @@ namespace FarmingSystem
 
             if (quantityText != null)
             {
-                if (currentQuantity > 1 || currentItem.maxStack > 1)
+                if (currentItem.IsTool && currentItem.toolType == ToolType.WateringCan)
+                {
+                    int pct = PlayerInventory.Instance != null ? PlayerInventory.Instance.WateringCanPercentInt : 100;
+                    quantityText.text = $"{pct}%";
+                    quantityText.color = pct <= 20 ? new Color(1f, 0.42f, 0.35f, 1f) : new Color(0.55f, 0.88f, 1f, 1f);
+                    quantityText.enabled = true;
+                }
+                else if (currentQuantity > 1 || currentItem.maxStack > 1)
                 {
                     quantityText.text = currentQuantity.ToString();
+                    quantityText.color = Color.white;
                     quantityText.enabled = true;
                 }
                 else
                 {
                     quantityText.text = string.Empty;
+                    quantityText.color = Color.white;
                     quantityText.enabled = false;
                 }
             }

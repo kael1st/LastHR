@@ -127,6 +127,12 @@ namespace FarmingSystem
                     QuotaManager.Instance.RegisterSale(item, quantity, totalPayout);
                 }
 
+                // 9. Notify Chapter 1 progression (first trading experience)
+                if (Chapter1ProgressionManager.Instance != null)
+                {
+                    Chapter1ProgressionManager.Instance.NotifyCropSold(item, quantity, totalPayout);
+                }
+
                 return new TransactionResult
                 {
                     Success = true,

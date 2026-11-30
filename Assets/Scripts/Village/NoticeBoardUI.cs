@@ -55,6 +55,9 @@ namespace FarmingSystem
             if (modalRoot != null) modalRoot.SetActive(true);
             RefreshNotices();
             AudioManager.Play(SFXType.UIOpen, 0.85f);
+
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyNoticeBoardOpened();
         }
 
         public void CloseBoard()
@@ -79,15 +82,24 @@ namespace FarmingSystem
                 if (QuotaManager.Instance != null)
                 {
                     var qm = QuotaManager.Instance;
-                    string status = qm.IsQuotaMet ? "QUOTA MET! Keep farming for extra gold." : $"{qm.DaysRemaining} day(s) remaining before inspection.";
-                    quotaNoticeText.text =
-                        $"<b>SYNDICATE TRIBUTE NOTICE (Quota #{qm.CurrentQuotaIndex})</b>\n" +
-                        $"Target: <b>{qm.CurrentQuotaTarget:N0} G</b>   |   Current Progress: <b>{qm.CurrentQuotaProgress:N0} G</b>\n" +
-                        $"Status: {status}";
+                    if (!qm.IsQuotaActive)
+                    {
+                        quotaNoticeText.text =
+                            "<b>CHAPTER 1: FIRST HARVEST — WELCOME TO WILLOWBROOK</b>\n" +
+                            "No Syndicate Daily Quota is active yet. Explore the village, buy your first seeds at Clara's General Store, and practice farming & trading!";
+                    }
+                    else
+                    {
+                        string status = qm.IsQuotaMet ? "DAILY QUOTA MET! Rest in your cottage bed when ready." : $"DUE TONIGHT — Earn {qm.CurrentQuotaTarget - qm.CurrentQuotaProgress:N0} G more before sleeping!";
+                        quotaNoticeText.text =
+                            $"<b>SYNDICATE DAILY QUOTA #{qm.CurrentQuotaIndex} (Day {day})</b>\n" +
+                            $"Target: <b>{qm.CurrentQuotaTarget:N0} G</b>   |   Today's Progress: <b>{qm.CurrentQuotaProgress:N0} G</b>\n" +
+                            $"Status: {status}";
+                    }
                 }
                 else
                 {
-                    quotaNoticeText.text = "<b>SYNDICATE TRIBUTE NOTICE</b>\nSell harvested crops to Shopkeeper Clara to meet your quota.";
+                    quotaNoticeText.text = "<b>SYNDICATE TRIBUTE NOTICE</b>\nSell harvested crops to Shopkeeper Clara to meet your daily quota.";
                 }
             }
 

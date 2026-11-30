@@ -74,9 +74,12 @@ namespace FarmingSystem
             isOpen = true;
             if (modalRoot != null) modalRoot.SetActive(true);
             if (feedbackText != null)
-                feedbackText.text = "\"Welcome to Clara's General Store! Pick up seeds to start your farm.\"";
+                feedbackText.text = "\"Welcome to Clara's General Store! Compare seed cost, growth time, and harvest value.\"";
             RefreshUI();
             AudioManager.Play(SFXType.UIOpen, 0.85f);
+
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyGeneralStoreOpened();
         }
 
         public void CloseStore()
@@ -154,7 +157,16 @@ namespace FarmingSystem
             infoTxt.alignment = TextAnchor.MiddleLeft;
             infoTxt.color = UITheme.DarkEspresso;
             string desc = string.IsNullOrEmpty(item.description) ? "Plant in tilled soil." : item.description;
-            infoTxt.text = $"<b>{item.displayName}</b>  ({unitPrice} G each)\n<size=12>{desc}</size>";
+            if (item.cropData != null && item.cropData.harvestItem != null)
+            {
+                int sellVal = item.cropData.harvestItem.sellPrice;
+                int days = item.cropData.daysToMature;
+                infoTxt.text = $"<b>{item.displayName}</b>  ({unitPrice} G)  •  <color=#2E6B38>Sells: {sellVal} G/crop • {days}d</color>\n<size=12>{desc}</size>";
+            }
+            else
+            {
+                infoTxt.text = $"<b>{item.displayName}</b>  ({unitPrice} G each)\n<size=12>{desc}</size>";
+            }
 
             // Buy x1 and Buy x5 buttons
             CreateBuyButton(row.transform, "Buy x1", new Vector2(-132f, 0f), 96f, () => TryBuy(item, 1, unitPrice));
@@ -216,6 +228,8 @@ namespace FarmingSystem
             CurrencyManager.Instance.TrySpendCoins(total);
             if (feedbackText != null)
                 feedbackText.text = $"Purchased {qty}x {item.displayName} for {total:N0} G!";
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifySeedsPurchased(item, qty);
             RefreshUI();
         }
     }

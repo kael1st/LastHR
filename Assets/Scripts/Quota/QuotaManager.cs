@@ -30,47 +30,49 @@ namespace FarmingSystem
         public static QuotaManager Instance { get; private set; }
 
         [Header("Progression Settings")]
-        [Tooltip("Target amount for Quota 1.")]
-        [SerializeField] private long initialQuotaTarget = 200;
+        [Tooltip("If true, Daily Quota starts inactive during Chapter 1's peaceful farming tutorial.")]
+        [SerializeField] private bool startInTutorialMode = true;
 
-        [Tooltip("Deadline duration in days for Quota 1.")]
-        [SerializeField] private int initialDeadlineDays = 3;
+        [Tooltip("Target amount for Daily Quota 1.")]
+        [SerializeField] private long initialQuotaTarget = 75;
+
+        [Tooltip("Deadline duration in days for each Daily Quota (1 = daily).")]
+        [SerializeField] private int initialDeadlineDays = 1;
 
         [Tooltip("Multiplier applied to target for each subsequent quota when beyond predefined tiers.")]
-        [SerializeField] private float targetScalingMultiplier = 1.6f;
+        [SerializeField] private float targetScalingMultiplier = 1.35f;
 
-        [Tooltip("How many quotas must be completed before granting an additional deadline day.")]
-        [SerializeField] private int extraDayEveryNQuotas = 3;
+        [Tooltip("Maximum allowed deadline days (1 for strict Daily Quota).")]
+        [SerializeField] private int maxDeadlineDays = 1;
 
-        [Tooltip("Maximum allowed deadline days.")]
-        [SerializeField] private int maxDeadlineDays = 6;
-
-        [Tooltip("Total number of quotas the player must complete to win the run.")]
+        [Tooltip("Total number of daily quotas the player must complete to win the run.")]
         [SerializeField] private int totalQuotasToWin = 5;
 
-        [Header("Predefined Quota Tiers (Optional override)")]
+        [Header("Predefined Daily Quota Tiers")]
         [SerializeField] private List<QuotaTier> predefinedTiers = new List<QuotaTier>
         {
-            new QuotaTier(1, 200, 3),   // Quota 1: 200 G, 3 days
-            new QuotaTier(2, 500, 3),   // Quota 2: 500 G, 3 days
-            new QuotaTier(3, 1000, 4),  // Quota 3: 1,000 G, 4 days
-            new QuotaTier(4, 2000, 4),  // Quota 4: 2,000 G, 4 days
-            new QuotaTier(5, 3500, 4),  // Quota 5: 3,500 G, 4 days
-            new QuotaTier(6, 5500, 5)   // Quota 6: 5,500 G, 5 days
+            new QuotaTier(1, 75, 1),    // Day 1 Quota: 75 G (1 day)
+            new QuotaTier(2, 150, 1),   // Day 2 Quota: 150 G (1 day)
+            new QuotaTier(3, 250, 1),   // Day 3 Quota: 250 G (1 day)
+            new QuotaTier(4, 400, 1),   // Day 4 Quota: 400 G (1 day)
+            new QuotaTier(5, 600, 1),   // Day 5 Quota: 600 G (1 day)
+            new QuotaTier(6, 850, 1)    // Day 6 Quota: 850 G (1 day)
         };
 
         [Header("Runtime State (Read Only)")]
+        [SerializeField] private bool isQuotaActive = false;
         [SerializeField] private int currentQuotaIndex = 1;
         [SerializeField] private long currentQuotaProgress = 0;
-        [SerializeField] private long currentQuotaTarget = 200;
+        [SerializeField] private long currentQuotaTarget = 75;
         [SerializeField] private int quotaStartDay = 1;
-        [SerializeField] private int quotaDeadlineDay = 3;
+        [SerializeField] private int quotaDeadlineDay = 1;
         [SerializeField] private bool isQuotaMet = false;
         [SerializeField] private bool isGameOver = false;
         [SerializeField] private bool isGameWon = false;
         [SerializeField] private long totalGoldContributed = 0;
 
         // Events
+        public event Action<bool> OnQuotaActiveChanged;                // (isActive)
         public event Action<int, long, long, int> OnQuotaUpdated;      // (quotaIndex, progress, target, daysRemaining)
         public event Action<int> OnQuotaMet;                           // (quotaIndex)
         public event Action<int, long, int> OnQuotaAdvanced;           // (newQuotaIndex, newTarget, newDeadlineDays)
@@ -78,6 +80,7 @@ namespace FarmingSystem
         public event Action<int, long, int> OnVictory;                 // (quotasCompleted, totalGoldContributed, daysTaken)
 
         // Public properties
+        public bool IsQuotaActive => isQuotaActive;
         public int CurrentQuotaIndex => currentQuotaIndex;
         public long CurrentQuotaProgress => currentQuotaProgress;
         public long CurrentQuotaTarget => currentQuotaTarget;
@@ -108,7 +111,39 @@ namespace FarmingSystem
             }
             Instance = this;
 
-            InitializeQuotaState(1, 1);
+            NormalizeDailyQuotaTiers();
+
+            if (startInTutorialMode)
+            {
+                DeactivateQuotaForTutorial();
+            }
+            else
+            {
+                InitializeQuotaState(1, 1, true);
+            }
+        }
+
+        /// <summary>
+        /// Ensures scene-serialized legacy 3-day tiers are upgraded to the Daily Quota System.
+        /// </summary>
+        private void NormalizeDailyQuotaTiers()
+        {
+            if (predefinedTiers != null && predefinedTiers.Count > 0 && predefinedTiers[0].deadlineDays > 1)
+            {
+                initialQuotaTarget = 75;
+                initialDeadlineDays = 1;
+                maxDeadlineDays = 1;
+                targetScalingMultiplier = 1.35f;
+                predefinedTiers = new List<QuotaTier>
+                {
+                    new QuotaTier(1, 75, 1),
+                    new QuotaTier(2, 150, 1),
+                    new QuotaTier(3, 250, 1),
+                    new QuotaTier(4, 400, 1),
+                    new QuotaTier(5, 600, 1),
+                    new QuotaTier(6, 850, 1)
+                };
+            }
         }
 
         private void Start()
@@ -116,6 +151,18 @@ namespace FarmingSystem
             if (GardenManager.Instance != null)
             {
                 GardenManager.Instance.OnDayChanged += HandleDayChanged;
+            }
+
+            // Ensure Chapter 1 progression & objective HUD exist in gameplay scene
+            if (Chapter1ProgressionManager.Instance == null && FindObjectOfType<Chapter1ProgressionManager>() == null)
+            {
+                gameObject.AddComponent<Chapter1ProgressionManager>();
+            }
+            if (Chapter1ObjectiveHUD.Instance == null && FindObjectOfType<Chapter1ObjectiveHUD>() == null)
+            {
+                var canvas = FindObjectOfType<Canvas>();
+                if (canvas != null)
+                    canvas.gameObject.AddComponent<Chapter1ObjectiveHUD>();
             }
 
             NotifyQuotaUpdated();
@@ -134,8 +181,9 @@ namespace FarmingSystem
             }
         }
 
-        public void InitializeQuotaState(int quotaNumber, int startDay)
+        public void InitializeQuotaState(int quotaNumber, int startDay, bool activate = true)
         {
+            isQuotaActive = activate;
             currentQuotaIndex = Mathf.Max(1, quotaNumber);
             quotaStartDay = startDay;
             currentQuotaProgress = 0;
@@ -151,6 +199,44 @@ namespace FarmingSystem
             quotaDeadlineDay = quotaStartDay + duration - 1;
             currentQuotaTarget = CalculateQuotaTarget(currentQuotaIndex);
 
+            OnQuotaActiveChanged?.Invoke(isQuotaActive);
+            NotifyQuotaUpdated();
+        }
+
+        /// <summary>
+        /// Activates the Daily Quota System once the player completes the Chapter 1 farming tutorial.
+        /// </summary>
+        public void ActivateDailyQuota(int startDay = -1)
+        {
+            int day = startDay > 0 ? startDay : (GardenManager.Instance != null ? GardenManager.Instance.CurrentDay : 1);
+            InitializeQuotaState(1, day, true);
+
+            if (InventoryUI.Instance != null)
+            {
+                InventoryUI.Instance.ShowNotification(
+                    $"DAILY QUOTA ACTIVE: Earn {currentQuotaTarget:N0} G before Day {day} ends!",
+                    true
+                );
+            }
+        }
+
+        /// <summary>
+        /// Places QuotaManager in peaceful tutorial grace mode (no active quota or failure condition).
+        /// </summary>
+        public void DeactivateQuotaForTutorial()
+        {
+            isQuotaActive = false;
+            currentQuotaIndex = 1;
+            currentQuotaProgress = 0;
+            currentQuotaTarget = CalculateQuotaTarget(1);
+            quotaStartDay = 1;
+            quotaDeadlineDay = 1;
+            isQuotaMet = false;
+            isGameOver = false;
+            isGameWon = false;
+            totalGoldContributed = 0;
+
+            OnQuotaActiveChanged?.Invoke(false);
             NotifyQuotaUpdated();
         }
 
@@ -180,14 +266,8 @@ namespace FarmingSystem
 
         public int CalculateDeadlineDays(int quotaIndex)
         {
-            int tierIdx = quotaIndex - 1;
-            if (predefinedTiers != null && tierIdx >= 0 && tierIdx < predefinedTiers.Count)
-            {
-                return predefinedTiers[tierIdx].deadlineDays;
-            }
-
-            int extra = (quotaIndex - 1) / extraDayEveryNQuotas;
-            return Mathf.Clamp(initialDeadlineDays + extra, initialDeadlineDays, maxDeadlineDays);
+            // Daily Quota System: every active survival day has its own 1-day quota.
+            return Mathf.Clamp(initialDeadlineDays, 1, Mathf.Max(1, maxDeadlineDays));
         }
 
         /// <summary>
@@ -195,7 +275,7 @@ namespace FarmingSystem
         /// </summary>
         public void RegisterSale(ItemData item, int quantity, long totalPayout)
         {
-            if (isGameOver || isGameWon || totalPayout <= 0) return;
+            if (!isQuotaActive || isGameOver || isGameWon || totalPayout <= 0) return;
 
             currentQuotaProgress += totalPayout;
             totalGoldContributed += totalPayout;
@@ -209,8 +289,8 @@ namespace FarmingSystem
                 if (InventoryUI.Instance != null)
                 {
                     string msg = currentQuotaIndex >= totalQuotasToWin
-                        ? $"★ FINAL QUOTA #{currentQuotaIndex} MET! Deliver to claim your freedom! ★"
-                        : $"★ QUOTA #{currentQuotaIndex} MET! ({currentQuotaProgress:N0} / {currentQuotaTarget:N0} G) ★";
+                        ? $"★ FINAL DAILY QUOTA #{currentQuotaIndex} MET! Deliver to claim your freedom! ★"
+                        : $"★ DAILY QUOTA #{currentQuotaIndex} MET! ({currentQuotaProgress:N0} / {currentQuotaTarget:N0} G) ★";
                     InventoryUI.Instance.ShowNotification(msg, true);
                 }
             }
@@ -220,43 +300,37 @@ namespace FarmingSystem
 
         /// <summary>
         /// Called automatically whenever the calendar day advances in GardenManager.
-        /// Evaluates quota deadlines: if a deadline expires without meeting target, triggers Game Over.
-        /// If met and day passes deadline, advances to next quota tier.
+        /// Evaluates daily quota completion at day end: if unmet, triggers Game Over;
+        /// if met, advances to the next day's quota. Ignored during tutorial or rewind.
         /// </summary>
         private void HandleDayChanged(int newDay, string season)
         {
-            if (isGameOver || isGameWon) return;
+            if (GardenManager.Instance != null && GardenManager.Instance.IsRewinding)
+            {
+                NotifyQuotaUpdated();
+                return;
+            }
 
-            // Check if we passed the deadline day
+            if (!isQuotaActive || isGameOver || isGameWon) return;
+
+            // Check if we passed the daily deadline
             if (newDay > quotaDeadlineDay)
             {
                 if (isQuotaMet)
                 {
-                    // Quota was successfully met before deadline! Advance to next quota.
+                    // Daily quota was met! Advance to next day's quota.
                     AdvanceToNextQuota(newDay);
                 }
                 else
                 {
-                    // DEADLINE EXPIRED! Run failed!
+                    // DAILY DEADLINE EXPIRED! Run failed!
                     TriggerGameOver();
                     return;
                 }
             }
             else
             {
-                // Day within quota period -> update UI with new remaining days
                 NotifyQuotaUpdated();
-
-                if (DaysRemaining == 1 && !isQuotaMet)
-                {
-                    if (InventoryUI.Instance != null)
-                    {
-                        InventoryUI.Instance.ShowNotification(
-                            $"⚠ FINAL DAY FOR QUOTA #{currentQuotaIndex}! Need {currentQuotaTarget - currentQuotaProgress:N0} G more!",
-                            false
-                        );
-                    }
-                }
             }
         }
 
@@ -290,7 +364,7 @@ namespace FarmingSystem
             if (InventoryUI.Instance != null)
             {
                 InventoryUI.Instance.ShowNotification(
-                    $"NEW QUOTA #{currentQuotaIndex}: Earn {currentQuotaTarget:N0} G within {duration} days!",
+                    $"NEW DAILY QUOTA #{currentQuotaIndex}: Earn {currentQuotaTarget:N0} G before Day {day} ends!",
                     true
                 );
             }
@@ -387,29 +461,35 @@ namespace FarmingSystem
         {
             if (snap == null) return;
 
+            snap.quotaActive = isQuotaActive;
             snap.quotaIndex = currentQuotaIndex;
             snap.quotaProgress = currentQuotaProgress;
             snap.quotaTarget = currentQuotaTarget;
             snap.quotaDeadlineDay = quotaDeadlineDay;
             snap.quotaFulfilled = isQuotaMet;
+            snap.totalGoldContributed = totalGoldContributed;
         }
 
         /// <summary>
         /// Restores quota state from a day snapshot when rewinding with the Pocket Watch.
-        /// Restores quota progress and deadline consistently, preventing duplication exploits.
+        /// Restores quota progress, active state, and deadline consistently, preventing duplication exploits.
         /// </summary>
         public void RestoreFromSnapshot(GameStateSnapshot snap)
         {
             if (snap == null) return;
 
+            isQuotaActive = snap.quotaActive;
             currentQuotaIndex = snap.quotaIndex > 0 ? snap.quotaIndex : 1;
             currentQuotaProgress = snap.quotaProgress;
             currentQuotaTarget = snap.quotaTarget > 0 ? snap.quotaTarget : CalculateQuotaTarget(currentQuotaIndex);
-            quotaDeadlineDay = snap.quotaDeadlineDay > 0 ? snap.quotaDeadlineDay : snap.day + CalculateDeadlineDays(currentQuotaIndex) - 1;
+            quotaStartDay = snap.day > 0 ? snap.day : 1;
+            quotaDeadlineDay = snap.quotaDeadlineDay > 0 ? snap.quotaDeadlineDay : quotaStartDay + CalculateDeadlineDays(currentQuotaIndex) - 1;
             isQuotaMet = snap.quotaFulfilled;
+            totalGoldContributed = snap.totalGoldContributed;
             isGameOver = false;
             isGameWon = false;
 
+            OnQuotaActiveChanged?.Invoke(isQuotaActive);
             NotifyQuotaUpdated();
         }
 

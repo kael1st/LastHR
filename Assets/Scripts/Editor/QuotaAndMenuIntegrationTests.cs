@@ -179,39 +179,46 @@ namespace FarmingSystem.Editor
             var qm = Object.FindObjectOfType<QuotaManager>();
             Assert(qm != null, "Quota_ManagerNotNull", ref passed, ref failed);
 
-            // Fresh state check
-            qm.InitializeQuotaState(1, 1);
+            // Tutorial grace period check: sales do not progress inactive quota
+            qm.DeactivateQuotaForTutorial();
+            Assert(!qm.IsQuotaActive, "Quota_InactiveDuringTutorial", ref passed, ref failed);
+            qm.RegisterSale(null, 1, 50);
+            Assert(qm.CurrentQuotaProgress == 0, "Quota_TutorialSaleDoesNotCountTowardQuota", ref passed, ref failed);
+
+            // Activate Daily Quota #1
+            qm.ActivateDailyQuota(1);
+            Assert(qm.IsQuotaActive, "Quota_ActiveAfterActivation", ref passed, ref failed);
             Assert(qm.CurrentQuotaIndex == 1, "Quota_InitialIndexIs1", ref passed, ref failed);
             Assert(qm.CurrentQuotaProgress == 0, "Quota_InitialProgressIs0", ref passed, ref failed);
-            Assert(qm.CurrentQuotaTarget == 200, "Quota_InitialTargetIs200", ref passed, ref failed);
-            Assert(qm.DaysRemaining == 3, "Quota_InitialDeadlineIs3Days", ref passed, ref failed);
+            Assert(qm.CurrentQuotaTarget == 75, "Quota_InitialTargetIs75", ref passed, ref failed);
+            Assert(qm.DaysRemaining == 1, "Quota_DailyDeadlineIs1Day", ref passed, ref failed);
             Assert(!qm.IsQuotaMet, "Quota_NotMetInitially", ref passed, ref failed);
             Assert(!qm.IsGameOver, "Quota_NotGameOverInitially", ref passed, ref failed);
 
             // Test Sale contribution
-            qm.RegisterSale(null, 5, 120);
-            Assert(qm.CurrentQuotaProgress == 120, "Quota_SaleRegisteredProgress120", ref passed, ref failed);
-            Assert(!qm.IsQuotaMet, "Quota_NotMetAt120G", ref passed, ref failed);
+            qm.RegisterSale(null, 3, 45);
+            Assert(qm.CurrentQuotaProgress == 45, "Quota_SaleRegisteredProgress45", ref passed, ref failed);
+            Assert(!qm.IsQuotaMet, "Quota_NotMetAt45G", ref passed, ref failed);
 
-            // Complete Quota 1
-            qm.RegisterSale(null, 4, 100);
-            Assert(qm.CurrentQuotaProgress == 220, "Quota_SaleRegisteredProgress220", ref passed, ref failed);
-            Assert(qm.IsQuotaMet, "Quota_MetAt220G", ref passed, ref failed);
+            // Complete Daily Quota 1
+            qm.RegisterSale(null, 2, 30);
+            Assert(qm.CurrentQuotaProgress == 75, "Quota_SaleRegisteredProgress75", ref passed, ref failed);
+            Assert(qm.IsQuotaMet, "Quota_MetAt75G", ref passed, ref failed);
 
-            // Test Advancement to Quota 2
-            qm.AdvanceToNextQuota(1);
+            // Test Advancement to Daily Quota 2
+            qm.AdvanceToNextQuota(2);
             Assert(qm.CurrentQuotaIndex == 2, "Quota_AdvancedToQuota2", ref passed, ref failed);
             Assert(qm.CurrentQuotaProgress == 0, "Quota_ProgressResetOnAdvance", ref passed, ref failed);
-            Assert(qm.CurrentQuotaTarget == 500, "Quota_TargetIncreasedTo500G", ref passed, ref failed);
+            Assert(qm.CurrentQuotaTarget == 150, "Quota_TargetIncreasedTo150G", ref passed, ref failed);
             Assert(!qm.IsQuotaMet, "Quota_NotMetOnNewQuota", ref passed, ref failed);
 
-            // Verify future target curve balances against crops
+            // Verify future daily target curve balances against crops
             long q3 = qm.CalculateQuotaTarget(3);
             long q4 = qm.CalculateQuotaTarget(4);
             long q5 = qm.CalculateQuotaTarget(5);
-            Assert(q3 == 1000, "Quota_Target3Is1000G", ref passed, ref failed);
-            Assert(q4 == 2000, "Quota_Target4Is2000G", ref passed, ref failed);
-            Assert(q5 == 3500, "Quota_Target5Is3500G", ref passed, ref failed);
+            Assert(q3 == 250, "Quota_Target3Is250G", ref passed, ref failed);
+            Assert(q4 == 400, "Quota_Target4Is400G", ref passed, ref failed);
+            Assert(q5 == 600, "Quota_Target5Is600G", ref passed, ref failed);
             Assert(q5 > q4 && q4 > q3, "Quota_TargetScalesProgressively", ref passed, ref failed);
         }
 
@@ -233,12 +240,12 @@ namespace FarmingSystem.Editor
 
             try
             {
-                qm.InitializeQuotaState(5, 10);
+                qm.InitializeQuotaState(5, 5, true);
                 Assert(qm.CurrentQuotaIndex == 5, "Victory_OnQuota5", ref passed, ref failed);
                 Assert(!qm.IsGameWon, "Victory_NotWonInitially", ref passed, ref failed);
 
-                qm.RegisterSale(null, 10, 3500);
-                Assert(qm.IsQuotaMet, "Victory_Quota5MetAt3500G", ref passed, ref failed);
+                qm.RegisterSale(null, 10, 600);
+                Assert(qm.IsQuotaMet, "Victory_Quota5MetAt600G", ref passed, ref failed);
 
                 qm.AdvanceToNextQuota(11);
                 Assert(qm.IsGameWon, "Victory_IsGameWonTrueAfterQuota5", ref passed, ref failed);
@@ -285,25 +292,28 @@ namespace FarmingSystem.Editor
             Assert(qm != null && gm != null && cm != null, "Rewind_ManagersAvailable", ref passed, ref failed);
 
             // Day 1 state
-            qm.InitializeQuotaState(1, 1);
+            qm.InitializeQuotaState(1, 1, true);
             cm.SetCoins(100);
-            qm.RegisterSale(null, 2, 60); // Progress = 60
+            qm.RegisterSale(null, 2, 40); // Progress = 40 / 75
 
             // Capture Snapshot on Day 1
             GameStateSnapshot snap = gm.CaptureSnapshot();
+            Assert(snap.quotaActive, "Snapshot_CapturesQuotaActive", ref passed, ref failed);
             Assert(snap.quotaIndex == 1, "Snapshot_CapturesQuotaIndex1", ref passed, ref failed);
-            Assert(snap.quotaProgress == 60, "Snapshot_CapturesQuotaProgress60", ref passed, ref failed);
-            Assert(snap.quotaTarget == 200, "Snapshot_CapturesQuotaTarget200", ref passed, ref failed);
+            Assert(snap.quotaProgress == 40, "Snapshot_CapturesQuotaProgress40", ref passed, ref failed);
+            Assert(snap.quotaTarget == 75, "Snapshot_CapturesQuotaTarget75", ref passed, ref failed);
+            Assert(snap.totalGoldContributed == 40, "Snapshot_CapturesTotalGold40", ref passed, ref failed);
 
-            // Simulate Day 2: Player sells crops on Day 2 -> progress = 180, coins = 220
-            cm.SetCoins(220);
-            qm.RegisterSale(null, 4, 120);
-            Assert(qm.CurrentQuotaProgress == 180, "Rewind_ProgressOnDay2Is180", ref passed, ref failed);
+            // Simulate Day 2: Player sells crops on Day 2 -> progress = 120, coins = 180
+            cm.SetCoins(180);
+            qm.RegisterSale(null, 4, 80);
+            Assert(qm.CurrentQuotaProgress == 120, "Rewind_ProgressOnDay2Is120", ref passed, ref failed);
 
             // Perform Pocket Watch Rewind back to Day 1 Snapshot
             qm.RestoreFromSnapshot(snap);
             Assert(qm.CurrentQuotaIndex == 1, "Rewind_RestoresQuotaIndex1", ref passed, ref failed);
-            Assert(qm.CurrentQuotaProgress == 60, "Rewind_RestoresQuotaProgress60", ref passed, ref failed, "Quota progress did not revert to snapshot!");
+            Assert(qm.CurrentQuotaProgress == 40, "Rewind_RestoresQuotaProgress40", ref passed, ref failed, "Quota progress did not revert to snapshot!");
+            Assert(qm.TotalGoldContributed == 40, "Rewind_RestoresTotalGold40", ref passed, ref failed);
             Assert(!qm.IsQuotaMet, "Rewind_RestoresIsMetCorrectly", ref passed, ref failed);
         }
 

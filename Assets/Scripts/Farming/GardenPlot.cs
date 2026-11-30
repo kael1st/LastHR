@@ -28,6 +28,15 @@ namespace FarmingSystem
         [Tooltip("If true, watered crops grow automatically in real-time over seconds. Can also be advanced via Day Cycle.")]
         [SerializeField] private bool enableRealtimeGrowth = true;
 
+        [Header("Moisture & Soil Decay Settings")]
+        [Tooltip("Seconds watered soil stays moist before drying out and needing water again.")]
+        [SerializeField] private float moistureDurationSeconds = 18f;
+        [Tooltip("Seconds dry tilled soil can sit unwatered before hardening back to Untilled (needs Hoe again).")]
+        [SerializeField] private float dryRevertToUntilledSeconds = 35f;
+
+        private float moistureTimer = 0f;
+        private float dryTimer = 0f;
+
         [Header("Visual Renderers")]
         [SerializeField] private SpriteRenderer soilRenderer;
         [SerializeField] private SpriteRenderer cropRenderer;
@@ -61,9 +70,35 @@ namespace FarmingSystem
 
         private void Update()
         {
-            if (enableRealtimeGrowth && IsWatered && HasCrop && !isRipe)
+            if (TimeManager.Instance != null && TimeManager.Instance.IsTimePaused)
+                return;
+
+            if (soilState == PlotSoilState.TilledWatered)
             {
-                UpdateRealtimeGrowth();
+                if (enableRealtimeGrowth && HasCrop && !isRipe)
+                {
+                    UpdateRealtimeGrowth();
+                }
+
+                moistureTimer += Time.deltaTime;
+                if (moistureTimer >= moistureDurationSeconds)
+                {
+                    moistureTimer = 0f;
+                    dryTimer = 0f;
+                    soilState = PlotSoilState.TilledDry;
+                    UpdateVisuals();
+                }
+            }
+            else if (soilState == PlotSoilState.TilledDry)
+            {
+                dryTimer += Time.deltaTime;
+                if (dryTimer >= dryRevertToUntilledSeconds)
+                {
+                    dryTimer = 0f;
+                    moistureTimer = 0f;
+                    soilState = PlotSoilState.Untilled;
+                    UpdateVisuals();
+                }
             }
         }
 
@@ -236,6 +271,8 @@ namespace FarmingSystem
             isRipe             = newIsRipe;
             stageTimer         = newStageTimer;
             harvestCount       = newHarvestCount;
+            moistureTimer      = 0f;
+            dryTimer           = 0f;
             UpdateVisuals();
         }
 
@@ -244,10 +281,14 @@ namespace FarmingSystem
             if (soilState != PlotSoilState.Untilled) return false;
 
             soilState = PlotSoilState.TilledDry;
+            moistureTimer = 0f;
+            dryTimer = 0f;
             UpdateVisuals();
             AudioManager.Play(SFXType.HoeTill, 0.9f, 0.08f);
             if (Application.isPlaying && soilRenderer != null)
                 StartCoroutine(AnimateBounce(soilRenderer.transform, 1.1f, 0.12f));
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyPlotTilled(this);
             return true;
         }
 
@@ -257,10 +298,14 @@ namespace FarmingSystem
             if (soilState == PlotSoilState.TilledWatered) return false;
 
             soilState = PlotSoilState.TilledWatered;
+            moistureTimer = 0f;
+            dryTimer = 0f;
             UpdateVisuals();
             AudioManager.Play(SFXType.WaterSplash, 0.85f, 0.06f);
             if (Application.isPlaying && soilRenderer != null)
                 StartCoroutine(AnimateBounce(soilRenderer.transform, 1.08f, 0.12f));
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyPlotWatered(this);
             return true;
         }
 
@@ -280,6 +325,8 @@ namespace FarmingSystem
             AudioManager.Play(SFXType.PlantSeed, 0.85f, 0.08f);
             if (Application.isPlaying && cropRenderer != null)
                 StartCoroutine(AnimateBounce(cropRenderer.transform, 1.25f, 0.2f));
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifySeedPlanted(this, currentCrop);
             return true;
         }
 
@@ -301,6 +348,7 @@ namespace FarmingSystem
             if (inventory != null && harvestedItem != null)
                 inventory.AddItem(harvestedItem, yieldAmount);
 
+            CropData harvestedCrop = currentCrop;
             harvestCount++;
 
             // Regrow or clear when exhausted
@@ -322,6 +370,8 @@ namespace FarmingSystem
 
             UpdateVisuals();
             AudioManager.Play(SFXType.HarvestPop, 0.9f, 0.06f);
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifyCropHarvested(harvestedCrop, yieldAmount);
             return true;
         }
 
@@ -352,7 +402,7 @@ namespace FarmingSystem
                 if (soilState == PlotSoilState.Untilled)
                 {
                     Till();
-                    feedbackMessage = "Tilled the soil!";
+                    feedbackMessage = HasCrop ? "Re-tilled hardened soil! Water it soon." : "Tilled the soil!";
                     return true;
                 }
                 else
@@ -377,8 +427,15 @@ namespace FarmingSystem
                 }
                 else
                 {
+                    if (inventory != null && !inventory.TryConsumeWater())
+                    {
+                        feedbackMessage = "Watering Can is empty (0%)! Refill it at the Village Water Well.";
+                        AudioManager.Play(SFXType.UIError, 0.75f);
+                        return false;
+                    }
                     Water();
-                    feedbackMessage = "Watered the soil!";
+                    int pct = inventory != null ? inventory.WateringCanPercentInt : 100;
+                    feedbackMessage = $"Watered the soil! (Watering Can: {pct}%)";
                     return true;
                 }
             }

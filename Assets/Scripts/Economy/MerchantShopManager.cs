@@ -315,6 +315,8 @@ namespace FarmingSystem
 
             message = $"Purchased {quantity}x {offer.item.displayName} for {totalCost:N0} G!";
             OnOfferPurchased?.Invoke(offerIndex, offer);
+            if (Chapter1ProgressionManager.Instance != null)
+                Chapter1ProgressionManager.Instance.NotifySeedsPurchased(offer.item, quantity);
             return true;
         }
 

@@ -685,6 +685,9 @@ namespace FarmingSystem.Editor
             QuotaManager qm = qmObj.GetComponent<QuotaManager>();
             if (qm == null) qm = qmObj.AddComponent<QuotaManager>();
 
+            if (qmObj.GetComponent<Chapter1ProgressionManager>() == null)
+                qmObj.AddComponent<Chapter1ProgressionManager>();
+
             // 2. Ensure Canvas has QuotaHUD and QuotaFailureUI
             GameObject canvasObj = GameObject.Find("FarmingCanvas");
             if (canvasObj == null)
@@ -696,6 +699,9 @@ namespace FarmingSystem.Editor
             QuotaHUD hud = canvasObj.GetComponent<QuotaHUD>();
             if (hud == null) hud = canvasObj.AddComponent<QuotaHUD>();
             hud.BuildHUD();
+
+            if (canvasObj.GetComponent<Chapter1ObjectiveHUD>() == null)
+                canvasObj.AddComponent<Chapter1ObjectiveHUD>();
 
             QuotaFailureUI failureUI = canvasObj.GetComponent<QuotaFailureUI>();
             if (failureUI == null) failureUI = canvasObj.AddComponent<QuotaFailureUI>();

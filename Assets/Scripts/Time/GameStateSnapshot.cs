@@ -43,12 +43,24 @@ namespace FarmingSystem
         public int day;
         public string season;
         public long coins;
+        public float wateringCanPercent = 100f;
 
         // ────────── Quota & Deadline System ──────────
+        public bool quotaActive = false;
         public int quotaIndex = 1;
         public long quotaProgress = 0;
-        public long quotaTarget = 200;
-        public int quotaDeadlineDay = 3;
+        public long quotaTarget = 75;
+        public int quotaDeadlineDay = 1;
         public bool quotaFulfilled = false;
+        public long totalGoldContributed = 0;
+
+        // ────────── Chapter 1 Tutorial Progression ──────────
+        public int chapter1Stage = 0;
+        public bool hasExploredVillage = false;
+        public bool hasBoughtSeeds = false;
+        public bool hasPreparedPlot = false;
+        public bool hasHarvestedCrop = false;
+        public bool hasSoldCrop = false;
+        public bool hasActivatedQuota = false;
     }
 }
