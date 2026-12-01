@@ -2,6 +2,16 @@ using UnityEngine;
 
 namespace FarmingSystem
 {
+    public enum CropWeatherAffinity
+    {
+        Auto,
+        RainLover,      // Thrives in Rain (+45% growth), slightly slowed in Storm
+        Hardy,          // Rooted & resilient: unaffected by Rain or Storm
+        StormSensitive, // Loves gentle Rain (+35%), but battered by heavy Storm (-45%)
+        SunLover,       // Unaffected by Rain; thrives in Golden Breeze (+50%)
+        MistLover       // Unaffected by Rain; thrives in Misty Fog (+35%)
+    }
+
     [CreateAssetMenu(fileName = "NewCrop", menuName = "Farming/Crop Data")]
     public class CropData : ScriptableObject
     {
@@ -32,7 +42,43 @@ namespace FarmingSystem
         [Tooltip("Maximum harvest cycles before the bush/plant is exhausted and removed (0 = unlimited).")]
         public int maxHarvestCycles = 0;
 
+        [Header("Weather Affinity (Chapter 2)")]
+        [Tooltip("How this crop responds to Chapter 2 weather. Auto infers from crop name.")]
+        public CropWeatherAffinity weatherAffinity = CropWeatherAffinity.Auto;
+
         public int MaxStage => stageSprites != null && stageSprites.Length > 0 ? stageSprites.Length - 1 : 3;
+
+        public CropWeatherAffinity EffectiveAffinity
+        {
+            get
+            {
+                if (weatherAffinity != CropWeatherAffinity.Auto)
+                    return weatherAffinity;
+
+                string lower = string.IsNullOrEmpty(cropName) ? "" : cropName.ToLowerInvariant();
+                if (lower.Contains("turnip") || lower.Contains("blueberry"))
+                    return CropWeatherAffinity.RainLover;
+                if (lower.Contains("strawberry"))
+                    return CropWeatherAffinity.StormSensitive;
+                if (lower.Contains("carrot"))
+                    return CropWeatherAffinity.Hardy;
+                if (lower.Contains("melon") || lower.Contains("starfruit"))
+                    return CropWeatherAffinity.SunLover;
+                if (lower.Contains("heavenly"))
+                    return CropWeatherAffinity.MistLover;
+
+                return CropWeatherAffinity.Hardy;
+            }
+        }
+
+        public bool IsAffectedByRain
+        {
+            get
+            {
+                var aff = EffectiveAffinity;
+                return aff == CropWeatherAffinity.RainLover || aff == CropWeatherAffinity.StormSensitive;
+            }
+        }
 
         public Sprite GetSpriteForStage(int stage)
         {

@@ -245,20 +245,35 @@ namespace FarmingSystem
             if (slides == null || slides.Count == 0)
             {
                 slides = defaults;
-                return;
+            }
+            else
+            {
+                // Preserve any editor-assigned graphics while ensuring text is populated if empty
+                for (int i = 0; i < defaults.Count; i++)
+                {
+                    if (i >= slides.Count)
+                    {
+                        slides.Add(defaults[i]);
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(slides[i].title)) slides[i].title = defaults[i].title;
+                        if (string.IsNullOrEmpty(slides[i].narrative)) slides[i].narrative = defaults[i].narrative;
+                    }
+                }
             }
 
-            // Preserve any editor-assigned graphics while ensuring text is populated if empty
-            for (int i = 0; i < defaults.Count; i++)
+            string[] resourcePaths =
             {
-                if (i >= slides.Count)
+                "Cutscene/victory_1_debt_cleared",
+                "Cutscene/victory_2_village_feast",
+                "Cutscene/victory_3_happily_ever_after"
+            };
+            for (int i = 0; i < slides.Count && i < resourcePaths.Length; i++)
+            {
+                if (slides[i].slideGraphic == null)
                 {
-                    slides.Add(defaults[i]);
-                }
-                else
-                {
-                    if (string.IsNullOrEmpty(slides[i].title)) slides[i].title = defaults[i].title;
-                    if (string.IsNullOrEmpty(slides[i].narrative)) slides[i].narrative = defaults[i].narrative;
+                    slides[i].slideGraphic = Resources.Load<Sprite>(resourcePaths[i]);
                 }
             }
         }

@@ -83,6 +83,7 @@ namespace FarmingSystem
         private int closedFrame = -1;
         private VendorMode currentMode = VendorMode.Buy;
         private ItemData currentSelectedItem = null;
+        private CropQuality currentSelectedQuality = CropQuality.Normal;
         private MerchantStockOffer currentSelectedOffer = null;
         private int currentOfferIndex = -1;
         private int currentSelectedQuantity = 1;
@@ -482,22 +483,21 @@ namespace FarmingSystem
             var inventory = PlayerInventory.Instance;
             if (inventory == null) return;
 
-            var sellableCrops = inventory.GetSellableCrops();
+            var sellableStacks = inventory.GetSellableCropStacks();
             EnsureRowCache();
 
             int index = 0;
             bool stillHasSelectedItem = false;
 
-            foreach (var kvp in sellableCrops)
+            foreach (var stack in sellableStacks)
             {
-                ItemData item = kvp.Key;
-                int count = kvp.Value;
-
-                if (item == currentSelectedItem)
+                if (stack.item == currentSelectedItem && stack.quality == currentSelectedQuality)
                     stillHasSelectedItem = true;
 
                 VendorItemRowUI row = GetOrCreateRow(index);
-                row.Initialize(item, count, item == currentSelectedItem, OnSellItemSelected);
+                row.Initialize(stack.item, stack.quality, stack.quantity,
+                    stack.item == currentSelectedItem && stack.quality == currentSelectedQuality,
+                    OnSellItemSelected);
                 index++;
             }
 
@@ -507,7 +507,7 @@ namespace FarmingSystem
                 spawnedRows[i].gameObject.SetActive(false);
             }
 
-            bool hasItems = sellableCrops.Count > 0;
+            bool hasItems = sellableStacks.Count > 0;
             if (emptyStateObject != null)
             {
                 emptyStateObject.SetActive(!hasItems);
@@ -521,42 +521,40 @@ namespace FarmingSystem
             if (!hasItems)
             {
                 currentSelectedItem = null;
+                currentSelectedQuality = CropQuality.Normal;
                 UpdateSelectionPanel(null, 0, isBuy: false);
             }
             else if (!stillHasSelectedItem)
             {
-                using (var enumerator = sellableCrops.GetEnumerator())
-                {
-                    if (enumerator.MoveNext())
-                    {
-                        OnSellItemSelected(enumerator.Current.Key);
-                    }
-                }
+                OnSellItemSelected(sellableStacks[0].item, sellableStacks[0].quality);
             }
             else
             {
-                int owned = inventory.CountItem(currentSelectedItem);
-                UpdateSelectionPanel(currentSelectedItem, owned, isBuy: false);
+                int owned = inventory.CountItem(currentSelectedItem, currentSelectedQuality);
+                int unitPrice = currentSelectedItem.GetSellPrice(currentSelectedQuality);
+                UpdateSelectionPanel(currentSelectedItem, owned, isBuy: false, unitPrice: unitPrice);
             }
         }
 
-        private void OnSellItemSelected(ItemData item)
+        private void OnSellItemSelected(ItemData item, CropQuality quality)
         {
             if (item == null || PlayerInventory.Instance == null) return;
 
             currentSelectedItem = item;
-            int owned = PlayerInventory.Instance.CountItem(item);
+            currentSelectedQuality = item.IsCrop ? quality : CropQuality.Normal;
+            int owned = PlayerInventory.Instance.CountItem(item, currentSelectedQuality);
 
             for (int i = 0; i < spawnedRows.Count; i++)
             {
                 if (spawnedRows[i].gameObject.activeSelf)
                 {
-                    spawnedRows[i].SetSelected(spawnedRows[i].Item == currentSelectedItem);
+                    spawnedRows[i].SetSelected(spawnedRows[i].Item == currentSelectedItem && spawnedRows[i].Quality == currentSelectedQuality);
                 }
             }
 
             currentSelectedQuantity = Mathf.Clamp(currentSelectedQuantity, 1, owned);
-            UpdateSelectionPanel(currentSelectedItem, owned, isBuy: false);
+            int unitPrice = item.GetSellPrice(currentSelectedQuality);
+            UpdateSelectionPanel(currentSelectedItem, owned, isBuy: false, unitPrice: unitPrice);
         }
 
         // ─────────────────────────────────────────────────────────────────────────
@@ -579,7 +577,7 @@ namespace FarmingSystem
             }
 
             if (unitPrice < 0)
-                unitPrice = isBuy ? (item.buyPrice > 0 ? item.buyPrice : 20) : item.sellPrice;
+                unitPrice = isBuy ? (item.buyPrice > 0 ? item.buyPrice : 20) : item.GetSellPrice(currentSelectedQuality);
 
             maxAvailableQuantity = availableCount;
 
@@ -607,12 +605,15 @@ namespace FarmingSystem
             string rarityHex = ItemData.GetRarityHex(item.rarity);
             if (selectedNameText != null)
             {
-                selectedNameText.text = $"<color={rarityHex}>{item.displayName}</color>";
+                string qualPrefix = !isBuy ? ItemData.GetQualityBadgePrefix(currentSelectedQuality) : string.Empty;
+                selectedNameText.text = $"<color={rarityHex}>{qualPrefix}{item.displayName}</color>";
             }
 
             if (selectedRarityText != null)
             {
                 string tag = item.rarity == RarityTier.Mythical ? "★ MYTHICAL EXCLUSIVE ★" : $"[{item.rarity.ToString().ToUpper()}]";
+                if (!isBuy && currentSelectedQuality != CropQuality.Normal)
+                    tag += $" • {ItemData.GetQualityLabel(currentSelectedQuality)} Quality";
                 selectedRarityText.text = $"<color={rarityHex}>{tag}</color>";
             }
 
@@ -657,7 +658,7 @@ namespace FarmingSystem
                 if (isBuy && currentSelectedOffer != null)
                     unitPrice = currentSelectedOffer.pricePerUnit;
                 else
-                    unitPrice = isBuy ? currentSelectedItem.buyPrice : currentSelectedItem.sellPrice;
+                    unitPrice = isBuy ? currentSelectedItem.buyPrice : currentSelectedItem.GetSellPrice(currentSelectedQuality);
             }
 
             long total = (long)unitPrice * currentSelectedQuantity;
@@ -770,7 +771,8 @@ namespace FarmingSystem
                 var result = VendorTransactionService.SellItem(
                     PlayerInventory.Instance,
                     currentSelectedItem,
-                    currentSelectedQuantity
+                    currentSelectedQuantity,
+                    currentSelectedQuality
                 );
 
                 if (result.Success)

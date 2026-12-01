@@ -590,7 +590,7 @@ namespace FarmingSystem.Editor
             detailPrice.fontSize = 14;
             detailPrice.fontStyle = FontStyle.Bold;
             detailPrice.alignment = TextAnchor.MiddleCenter;
-            detailPrice.color = new Color(0.62f, 0.36f, 0.06f);
+            detailPrice.color = new Color(0.50f, 0.28f, 0.04f);
 
             // Description
             GameObject detailDescObj = new GameObject("DetailDesc");
@@ -816,7 +816,7 @@ namespace FarmingSystem.Editor
             Text ttDesc = ttDescObj.AddComponent<Text>();
             ttDesc.font = defaultFont;
             ttDesc.fontSize = 11;
-            ttDesc.color = new Color(0.85f, 0.85f, 0.88f);
+            ttDesc.color = UITheme.ParchmentCream;
             ttDesc.raycastTarget = false;
 
             // Tooltip Extra Stats

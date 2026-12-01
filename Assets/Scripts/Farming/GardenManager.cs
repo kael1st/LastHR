@@ -235,7 +235,8 @@ namespace FarmingSystem
                     snap.inventorySlots.Add(new GameStateSnapshot.SlotSnapshot
                     {
                         itemId   = slot.IsEmpty ? string.Empty : slot.Item.id,
-                        quantity = slot.IsEmpty ? 0 : slot.Quantity
+                        quantity = slot.IsEmpty ? 0 : slot.Quantity,
+                        quality  = slot.IsEmpty ? CropQuality.Normal : slot.Quality
                     });
                 }
             }
@@ -249,6 +250,7 @@ namespace FarmingSystem
                 {
                     plotPath     = GetHierarchyPath(plot.transform),
                     soilState    = plot.SoilState,
+                    soilQuality  = plot.SoilQuality,
                     cropDataName = plot.CurrentCrop != null ? plot.CurrentCrop.name : string.Empty,
                     growthStage  = plot.CurrentGrowthStage,
                     isRipe       = plot.IsRipe,
@@ -266,6 +268,23 @@ namespace FarmingSystem
             var ch1 = Chapter1ProgressionManager.Instance != null ? Chapter1ProgressionManager.Instance : FindObjectOfType<Chapter1ProgressionManager>();
             if (ch1 != null)
                 ch1.CaptureSnapshot(snap);
+
+            // Chapter 2: Weather, Progression & NPC Quests
+            var wm = WeatherManager.Instance != null ? WeatherManager.Instance : FindObjectOfType<WeatherManager>();
+            if (wm != null)
+                wm.CaptureSnapshot(snap);
+
+            var nqm = NPCQuestManager.Instance != null ? NPCQuestManager.Instance : FindObjectOfType<NPCQuestManager>();
+            if (nqm != null)
+                nqm.CaptureSnapshot(snap);
+
+            var ch2 = Chapter2ProgressionManager.Instance != null ? Chapter2ProgressionManager.Instance : FindObjectOfType<Chapter2ProgressionManager>();
+            if (ch2 != null)
+                ch2.CaptureSnapshot(snap);
+
+            var ch3 = Chapter3ProgressionManager.Instance != null ? Chapter3ProgressionManager.Instance : FindObjectOfType<Chapter3ProgressionManager>();
+            if (ch3 != null)
+                ch3.CaptureSnapshot(snap);
 
             return snap;
         }
@@ -290,6 +309,23 @@ namespace FarmingSystem
             if (ch1 != null)
                 ch1.RestoreFromSnapshot(snap);
 
+            // Restore Chapter 2: Weather, NPC Quests & Progression
+            var wm = WeatherManager.Instance != null ? WeatherManager.Instance : FindObjectOfType<WeatherManager>();
+            if (wm != null)
+                wm.RestoreFromSnapshot(snap);
+
+            var nqm = NPCQuestManager.Instance != null ? NPCQuestManager.Instance : FindObjectOfType<NPCQuestManager>();
+            if (nqm != null)
+                nqm.RestoreFromSnapshot(snap);
+
+            var ch2 = Chapter2ProgressionManager.Instance != null ? Chapter2ProgressionManager.Instance : FindObjectOfType<Chapter2ProgressionManager>();
+            if (ch2 != null)
+                ch2.RestoreFromSnapshot(snap);
+
+            var ch3 = Chapter3ProgressionManager.Instance != null ? Chapter3ProgressionManager.Instance : FindObjectOfType<Chapter3ProgressionManager>();
+            if (ch3 != null)
+                ch3.RestoreFromSnapshot(snap);
+
             // Restore inventory
             if (PlayerInventory.Instance != null && snap.inventorySlots != null)
             {
@@ -304,7 +340,7 @@ namespace FarmingSystem
                     }
                     else if (allItems.TryGetValue(ss.itemId, out ItemData item))
                     {
-                        slots[i].Set(item, ss.quantity);
+                        slots[i].Set(item, ss.quantity, ss.quality);
                     }
                     else
                     {
@@ -337,7 +373,7 @@ namespace FarmingSystem
                     if (!string.IsNullOrEmpty(ps.cropDataName))
                         allCrops.TryGetValue(ps.cropDataName, out crop);
 
-                    target.RestoreFromSnapshot(ps.soilState, crop, ps.growthStage, ps.isRipe, ps.stageTimer, ps.harvestCount);
+                    target.RestoreFromSnapshot(ps.soilState, crop, ps.growthStage, ps.isRipe, ps.stageTimer, ps.harvestCount, ps.soilQuality);
                 }
             }
         }

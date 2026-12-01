@@ -248,7 +248,7 @@ namespace FarmingSystem
             {
                 var held = PlayerInventory.Instance.GetSelectedItem();
                 var slot = PlayerInventory.Instance.GetSelectedSlot();
-                UpdateDetailCard(held, slot != null ? slot.Quantity : 0);
+                UpdateDetailCard(held, slot != null ? slot.Quantity : 0, slot != null ? slot.Quality : CropQuality.Normal);
             }
         }
 
@@ -341,7 +341,7 @@ namespace FarmingSystem
 
             var activeSlot = PlayerInventory.Instance.GetSelectedSlot();
             if (activeSlot != null)
-                UpdateDetailCard(activeSlot.Item, activeSlot.Quantity);
+                UpdateDetailCard(activeSlot.Item, activeSlot.Quantity, activeSlot.Quality);
         }
 
         private void OnHotbarSlotClicked(int index)
@@ -369,7 +369,7 @@ namespace FarmingSystem
             var slot = PlayerInventory.Instance.GetSlot(index);
             if (slot != null && !slot.IsEmpty)
             {
-                UpdateDetailCard(slot.Item, slot.Quantity);
+                UpdateDetailCard(slot.Item, slot.Quantity, slot.Quality);
             }
 
             // If clicked hotbar row in inventory, also select it
@@ -507,13 +507,14 @@ namespace FarmingSystem
                 {
                     string countStr = activeSlot.Quantity > 1 ? $" (x{activeSlot.Quantity})" : string.Empty;
                     string rarityColor = ItemData.GetRarityHex(item.rarity);
-                    selectedItemNameText.text = $"<color={rarityColor}>{item.displayName}</color>{countStr}";
+                    string qualPrefix = item.IsCrop ? ItemData.GetQualityBadgePrefix(activeSlot.Quality) : string.Empty;
+                    selectedItemNameText.text = $"<color={rarityColor}>{qualPrefix}{item.displayName}</color>{countStr}";
                 }
                 if (selectedItemDescText != null)
                 {
                     string extra = item.IsSeed && item.cropData != null
                         ? $" | Growth: {item.cropData.realtimeSecondsPerStage * item.cropData.MaxStage:0}s ({item.cropData.daysToMature}d) | Yield: {item.cropData.minHarvestYield}-{item.cropData.maxHarvestYield}"
-                        : $" | Sell Value: {item.sellPrice} G";
+                        : $" | Sell Value: {activeSlot.GetEffectiveSellPrice()} G";
                     selectedItemDescText.text = $"{item.description}{extra}";
                 }
             }
@@ -524,7 +525,7 @@ namespace FarmingSystem
             }
         }
 
-        public void UpdateDetailCard(ItemData item, int quantity)
+        public void UpdateDetailCard(ItemData item, int quantity, CropQuality quality = CropQuality.Normal)
         {
             if (item == null)
             {
@@ -543,22 +544,28 @@ namespace FarmingSystem
                 detailIconImage.sprite = item.icon;
             }
 
-            string rarityHex = ItemData.GetRarityHex(item.rarity);
+            CropQuality effectiveQual = item.IsCrop ? quality : CropQuality.Normal;
+            string rarityHex = ItemData.GetRarityHexForLightBg(item.rarity);
+            string qualPrefix = ItemData.GetQualityBadgePrefix(effectiveQual);
 
             if (detailNameText != null)
             {
                 string countStr = quantity > 1 ? $" x{quantity}" : string.Empty;
-                detailNameText.text = $"<color={rarityHex}>{item.displayName}</color>{countStr}";
+                detailNameText.text = $"<color={rarityHex}>{qualPrefix}{item.displayName}</color>{countStr}";
             }
 
             if (detailRarityText != null)
             {
-                detailRarityText.text = $"<color={rarityHex}>[{item.rarity.ToString().ToUpper()}]</color>";
+                string qualTag = effectiveQual != CropQuality.Normal
+                    ? $" <color={ItemData.GetQualityHexForLightBg(effectiveQual)}>• {ItemData.GetQualityLabel(effectiveQual)} Quality</color>"
+                    : string.Empty;
+                detailRarityText.text = $"<color={rarityHex}>[{item.rarity.ToString().ToUpper()}]</color>{qualTag}";
             }
 
             if (detailPriceText != null)
             {
-                detailPriceText.text = $"Sell Value: <b>{item.sellPrice} G</b>";
+                int price = item.IsCrop ? item.GetSellPrice(effectiveQual) : item.sellPrice;
+                detailPriceText.text = $"Sell Value: <b>{price} G</b>";
             }
 
             if (detailDescText != null)
@@ -593,26 +600,30 @@ namespace FarmingSystem
         //  Hover Tooltip
         // ─────────────────────────────────────────────────────────────────────────
 
-        public void ShowTooltip(ItemData item, int quantity, Vector3 worldPosition)
+        public void ShowTooltip(ItemData item, int quantity, Vector3 worldPosition, CropQuality quality = CropQuality.Normal)
         {
             if (item == null || tooltipPanel == null) return;
 
+            CropQuality effectiveQual = item.IsCrop ? quality : CropQuality.Normal;
             string rarityHex = ItemData.GetRarityHex(item.rarity);
+            string qualPrefix = ItemData.GetQualityBadgePrefix(effectiveQual);
 
             if (tooltipNameText != null)
             {
                 string countStr = quantity > 1 ? $" (x{quantity})" : string.Empty;
-                tooltipNameText.text = $"<color={rarityHex}>{item.displayName}</color>{countStr}";
+                tooltipNameText.text = $"<color={rarityHex}>{qualPrefix}{item.displayName}</color>{countStr}";
             }
 
             if (tooltipRarityText != null)
             {
-                tooltipRarityText.text = $"<color={rarityHex}>[{item.rarity.ToString().ToUpper()}]</color>";
+                string qualTag = effectiveQual != CropQuality.Normal ? $" • {ItemData.GetQualityLabel(effectiveQual)} Quality" : string.Empty;
+                tooltipRarityText.text = $"<color={rarityHex}>[{item.rarity.ToString().ToUpper()}]{qualTag}</color>";
             }
 
             if (tooltipPriceText != null)
             {
-                tooltipPriceText.text = $"Sell: {item.sellPrice} G";
+                int price = item.IsCrop ? item.GetSellPrice(effectiveQual) : item.sellPrice;
+                tooltipPriceText.text = $"Sell: {price} G";
             }
 
             if (tooltipDescText != null)

@@ -34,12 +34,18 @@ namespace FarmingSystem
         private Action<int> onClickCallback;
         private ItemData currentItem;
         private int currentQuantity;
+        private CropQuality currentQuality = CropQuality.Normal;
+        private Image qualityBadgeImage;
         private bool isCurrentlySelected;
+
+        private static Sprite cachedSilverStar;
+        private static Sprite cachedGoldStar;
 
         public int SlotIndex => slotIndex;
         public bool IsHotbarSlot => isHotbarSlot;
         public ItemData CurrentItem => currentItem;
         public int CurrentQuantity => currentQuantity;
+        public CropQuality CurrentQuality => currentQuality;
 
         public void Initialize(int index, bool hotbar, Action<int> onClick)
         {
@@ -88,6 +94,10 @@ namespace FarmingSystem
             {
                 currentItem = null;
                 currentQuantity = 0;
+                currentQuality = CropQuality.Normal;
+
+                if (qualityBadgeImage != null)
+                    qualityBadgeImage.enabled = false;
 
                 if (iconImage != null)
                 {
@@ -111,6 +121,9 @@ namespace FarmingSystem
             // Populated slot
             currentItem = slot.Item;
             currentQuantity = slot.Quantity;
+            currentQuality = currentItem.IsCrop ? slot.Quality : CropQuality.Normal;
+
+            UpdateQualityBadge();
 
             if (iconImage != null)
             {
@@ -233,7 +246,49 @@ namespace FarmingSystem
 
             if (currentItem != null && InventoryUI.Instance != null && !InventoryUI.Instance.IsDragging)
             {
-                InventoryUI.Instance.ShowTooltip(currentItem, currentQuantity, transform.position);
+                InventoryUI.Instance.ShowTooltip(currentItem, currentQuantity, transform.position, currentQuality);
+            }
+        }
+
+        private void UpdateQualityBadge()
+        {
+            if (currentQuality == CropQuality.Normal)
+            {
+                if (qualityBadgeImage != null) qualityBadgeImage.enabled = false;
+                return;
+            }
+
+            if (qualityBadgeImage == null)
+            {
+                Transform existing = transform.Find("QualityBadge");
+                if (existing != null)
+                {
+                    qualityBadgeImage = existing.GetComponent<Image>();
+                }
+                else
+                {
+                    GameObject badgeObj = new GameObject("QualityBadge");
+                    badgeObj.transform.SetParent(transform, false);
+                    qualityBadgeImage = badgeObj.AddComponent<Image>();
+                    qualityBadgeImage.raycastTarget = false;
+                    RectTransform rt = badgeObj.GetComponent<RectTransform>();
+                    rt.anchorMin = new Vector2(0f, 0f);
+                    rt.anchorMax = new Vector2(0f, 0f);
+                    rt.pivot = new Vector2(0f, 0f);
+                    rt.anchoredPosition = new Vector2(3f, 3f);
+                    rt.sizeDelta = new Vector2(14f, 14f);
+                }
+            }
+
+            if (cachedSilverStar == null) cachedSilverStar = Resources.Load<Sprite>("UI/quality_silver");
+            if (cachedGoldStar == null) cachedGoldStar = Resources.Load<Sprite>("UI/quality_gold");
+
+            Sprite star = currentQuality == CropQuality.Gold ? cachedGoldStar : cachedSilverStar;
+            if (qualityBadgeImage != null)
+            {
+                qualityBadgeImage.sprite = star;
+                qualityBadgeImage.color = star != null ? Color.white : ItemData.GetQualityColor(currentQuality);
+                qualityBadgeImage.enabled = true;
             }
         }
 

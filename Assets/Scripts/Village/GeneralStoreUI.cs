@@ -23,11 +23,23 @@ namespace FarmingSystem
         [Header("Stocked Starter Seeds")]
         [SerializeField] private List<ItemData> stockedItems = new List<ItemData>();
 
+        private enum StoreCategory
+        {
+            All,
+            Seeds,
+            Fertilizers
+        }
+
         private bool isOpen = false;
         private int closedFrame = -1;
         private Font cachedFont;
         private Sprite cardSprite;
         private Sprite btnSprite;
+        private StoreCategory currentCategory = StoreCategory.All;
+        private bool layoutUpgraded = false;
+        private ScrollRect scrollRect;
+        private readonly Dictionary<StoreCategory, Image> tabImages = new Dictionary<StoreCategory, Image>();
+        private readonly Dictionary<StoreCategory, Text> tabTexts = new Dictionary<StoreCategory, Text>();
 
         public bool IsOpen => isOpen;
         public int ClosedFrame => closedFrame;
@@ -70,7 +82,10 @@ namespace FarmingSystem
 
         public void OpenStore()
         {
+            EnsureScrollAndSections();
             EnsureDefaultStockIfEmpty();
+            EnsureChapter2Stock();
+            EnsureChapter3Stock();
             isOpen = true;
             if (modalRoot != null) modalRoot.SetActive(true);
             if (feedbackText != null)
@@ -105,6 +120,182 @@ namespace FarmingSystem
             }
         }
 
+        private void EnsureChapter2Stock()
+        {
+            if (Chapter2ProgressionManager.Instance == null || !Chapter2ProgressionManager.Instance.IsChapter2Active)
+                return;
+
+            var allItems = Resources.FindObjectsOfTypeAll<ItemData>();
+            foreach (var item in allItems)
+            {
+                if (item != null && item.IsSeed && item.name.Contains("GoldenMelon"))
+                {
+                    if (!stockedItems.Contains(item))
+                        stockedItems.Add(item);
+                }
+            }
+        }
+
+        private void EnsureChapter3Stock()
+        {
+            if (Chapter3ProgressionManager.Instance == null || !Chapter3ProgressionManager.Instance.IsChapter3Active)
+                return;
+
+            var allItems = Resources.FindObjectsOfTypeAll<ItemData>();
+            foreach (var item in allItems)
+            {
+                if (item != null && item.IsFertilizer)
+                {
+                    if (!stockedItems.Contains(item))
+                        stockedItems.Add(item);
+                }
+            }
+
+#if UNITY_EDITOR
+            // Fallback in Editor if ScriptableObjects aren't loaded in memory yet
+            string[] fertPaths = {
+                "Assets/ScriptableObjects/Items/BasicFertilizer.asset",
+                "Assets/ScriptableObjects/Items/DeluxeFertilizer.asset"
+            };
+            foreach (string path in fertPaths)
+            {
+                var fert = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemData>(path);
+                if (fert != null && !stockedItems.Contains(fert))
+                    stockedItems.Add(fert);
+            }
+#endif
+        }
+
+        private void EnsureScrollAndSections()
+        {
+            if (layoutUpgraded || itemsContainer == null) return;
+            layoutUpgraded = true;
+
+            RectTransform insetRT = itemsContainer as RectTransform;
+            Transform storeCard = itemsContainer.parent;
+
+            // 1. Shrink ItemsInset top slightly to make room for Section Tabs
+            if (insetRT != null)
+            {
+                insetRT.offsetMin = new Vector2(18f, 56f);
+                insetRT.offsetMax = new Vector2(-18f, -110f);
+            }
+
+            // 2. Remove old VerticalLayoutGroup from ItemsInset and add RectMask2D + ScrollRect
+            var oldVlg = itemsContainer.GetComponent<VerticalLayoutGroup>();
+            if (oldVlg != null) Destroy(oldVlg);
+
+            if (itemsContainer.GetComponent<RectMask2D>() == null)
+                itemsContainer.gameObject.AddComponent<RectMask2D>();
+
+            scrollRect = itemsContainer.GetComponent<ScrollRect>();
+            if (scrollRect == null)
+                scrollRect = itemsContainer.gameObject.AddComponent<ScrollRect>();
+
+            // 3. Create scrollable Content child
+            GameObject contentGO = new GameObject("ScrollContent");
+            contentGO.transform.SetParent(itemsContainer, false);
+            var contentRT = contentGO.AddComponent<RectTransform>();
+            contentRT.anchorMin = new Vector2(0f, 1f);
+            contentRT.anchorMax = new Vector2(1f, 1f);
+            contentRT.pivot = new Vector2(0.5f, 1f);
+            contentRT.anchoredPosition = Vector2.zero;
+            contentRT.sizeDelta = Vector2.zero;
+
+            var vlg = contentGO.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(10, 10, 10, 10);
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var fitter = contentGO.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scrollRect.viewport = insetRT;
+            scrollRect.content = contentRT;
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 28f;
+
+            itemsContainer = contentRT;
+
+            // 4. Build Section Tabs Bar on StoreCard above ItemsInset
+            if (storeCard != null)
+            {
+                GameObject tabBar = new GameObject("SectionTabs");
+                tabBar.transform.SetParent(storeCard, false);
+                var tbRT = tabBar.AddComponent<RectTransform>();
+                tbRT.anchorMin = new Vector2(0f, 1f);
+                tbRT.anchorMax = new Vector2(1f, 1f);
+                tbRT.pivot = new Vector2(0.5f, 1f);
+                tbRT.anchoredPosition = new Vector2(0f, -70f);
+                tbRT.sizeDelta = new Vector2(-36f, 34f);
+
+                var hlg = tabBar.AddComponent<HorizontalLayoutGroup>();
+                hlg.spacing = 8f;
+                hlg.childControlWidth = true;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = true;
+                hlg.childForceExpandHeight = true;
+
+                CreateSectionTab(tabBar.transform, StoreCategory.All, "ALL ITEMS");
+                CreateSectionTab(tabBar.transform, StoreCategory.Seeds, "SEEDS");
+                CreateSectionTab(tabBar.transform, StoreCategory.Fertilizers, "FERTILIZERS");
+                UpdateTabVisuals();
+            }
+        }
+
+        private void CreateSectionTab(Transform parent, StoreCategory category, string label)
+        {
+            GameObject tabGO = new GameObject($"Tab_{category}");
+            tabGO.transform.SetParent(parent, false);
+            var img = tabGO.AddComponent<Image>();
+            UITheme.ApplySlicedSprite(img, btnSprite, UITheme.WoodInset);
+            var btn = tabGO.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(() => SelectCategory(category));
+
+            GameObject txtGO = new GameObject("Label");
+            txtGO.transform.SetParent(tabGO.transform, false);
+            var txtRT = txtGO.AddComponent<RectTransform>();
+            txtRT.anchorMin = Vector2.zero; txtRT.anchorMax = Vector2.one;
+            txtRT.offsetMin = Vector2.zero; txtRT.offsetMax = Vector2.zero;
+            var txt = txtGO.AddComponent<Text>();
+            txt.font = cachedFont;
+            txt.fontSize = 13;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.text = label;
+            txt.color = UITheme.ParchmentBeige;
+
+            tabImages[category] = img;
+            tabTexts[category] = txt;
+        }
+
+        private void SelectCategory(StoreCategory category)
+        {
+            if (currentCategory == category) return;
+            currentCategory = category;
+            UpdateTabVisuals();
+            RefreshUI();
+            AudioManager.Play(SFXType.UIClick, 0.75f);
+        }
+
+        private void UpdateTabVisuals()
+        {
+            foreach (var kvp in tabImages)
+            {
+                bool active = kvp.Key == currentCategory;
+                if (kvp.Value != null)
+                    kvp.Value.color = active ? UITheme.ForestGreen : UITheme.WoodInset;
+                if (tabTexts.TryGetValue(kvp.Key, out var txt) && txt != null)
+                    txt.color = active ? UITheme.HarvestGoldLight : UITheme.ParchmentBeige;
+            }
+        }
+
         private void RefreshUI()
         {
             if (coinsText != null && CurrencyManager.Instance != null)
@@ -114,11 +305,70 @@ namespace FarmingSystem
             for (int i = itemsContainer.childCount - 1; i >= 0; i--)
                 Destroy(itemsContainer.GetChild(i).gameObject);
 
+            var seeds = new List<ItemData>();
+            var fertilizers = new List<ItemData>();
+            var others = new List<ItemData>();
+
             foreach (var item in stockedItems)
             {
                 if (item == null) continue;
-                CreateStoreRow(item);
+                if (item.IsFertilizer) fertilizers.Add(item);
+                else if (item.IsSeed) seeds.Add(item);
+                else others.Add(item);
             }
+
+            if (currentCategory == StoreCategory.All)
+            {
+                if (seeds.Count > 0)
+                {
+                    CreateSectionHeader("SEEDS");
+                    foreach (var s in seeds) CreateStoreRow(s);
+                }
+                if (fertilizers.Count > 0)
+                {
+                    CreateSectionHeader("FERTILIZERS (CHAPTER 3)");
+                    foreach (var f in fertilizers) CreateStoreRow(f);
+                }
+                if (others.Count > 0)
+                {
+                    CreateSectionHeader("SUPPLIES");
+                    foreach (var o in others) CreateStoreRow(o);
+                }
+            }
+            else if (currentCategory == StoreCategory.Seeds)
+            {
+                foreach (var s in seeds) CreateStoreRow(s);
+            }
+            else if (currentCategory == StoreCategory.Fertilizers)
+            {
+                if (fertilizers.Count > 0)
+                {
+                    foreach (var f in fertilizers) CreateStoreRow(f);
+                }
+                else
+                {
+                    CreateSectionHeader("Unlock Chapter 3 to stock Fertilizers!");
+                }
+            }
+
+            if (scrollRect != null)
+                scrollRect.verticalNormalizedPosition = 1f;
+        }
+
+        private void CreateSectionHeader(string title)
+        {
+            GameObject hdrObj = new GameObject($"Section_{title}");
+            hdrObj.transform.SetParent(itemsContainer, false);
+            var rt = hdrObj.AddComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(0f, 24f);
+            var txt = hdrObj.AddComponent<Text>();
+            txt.font = cachedFont;
+            txt.fontSize = 13;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleLeft;
+            txt.color = UITheme.HarvestGoldLight;
+            txt.text = $"  ▸ {title}";
+            UITheme.AddTextShadow(hdrObj, 1f, -1f, 0.8f);
         }
 
         private void CreateStoreRow(ItemData item)

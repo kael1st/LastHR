@@ -18,6 +18,7 @@ namespace FarmingSystem
             /// <summary>ItemData.id of the item in this slot, or empty if the slot is empty.</summary>
             public string itemId;
             public int quantity;
+            public CropQuality quality = CropQuality.Normal;
         }
 
         public List<SlotSnapshot> inventorySlots = new List<SlotSnapshot>();
@@ -29,6 +30,7 @@ namespace FarmingSystem
             /// <summary>Full scene hierarchy path used to identify the plot after restore.</summary>
             public string plotPath;
             public PlotSoilState soilState;
+            public SoilQuality soilQuality = SoilQuality.Standard;
             /// <summary>Name of the CropData ScriptableObject, or empty if no crop is planted.</summary>
             public string cropDataName;
             public int growthStage;
@@ -62,5 +64,26 @@ namespace FarmingSystem
         public bool hasHarvestedCrop = false;
         public bool hasSoldCrop = false;
         public bool hasActivatedQuota = false;
+
+        // ────────── Chapter 2: Weather, Progression & NPC Quests ──────────
+        public bool weatherSystemActive = false;
+        public int weatherType = 0;
+        public bool chapter2Active = false;
+        public bool chapter2Completed = false;
+        public bool hasShownChapter2Intro = false;
+
+        [Serializable]
+        public class QuestSnapshot
+        {
+            public string questId;
+            public int status;
+            public int progress;
+        }
+
+        public List<QuestSnapshot> questSnapshots = new List<QuestSnapshot>();
+
+        // ────────── Chapter 3: Fertilizer & Night Raiders ──────────
+        public bool chapter3Active = false;
+        public bool hasShownChapter3Intro = false;
     }
 }

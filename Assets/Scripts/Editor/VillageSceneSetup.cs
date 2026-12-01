@@ -520,16 +520,18 @@ namespace FarmingSystem.Editor
             rt.anchorMin = new Vector2(0.5f, 1f); rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -18f);
-            rt.sizeDelta = new Vector2(400f, 64f);
+            rt.sizeDelta = new Vector2(420f, 72f);
 
             var cg = go.AddComponent<CanvasGroup>();
             cg.blocksRaycasts = false;
             var bg = go.AddComponent<Image>();
             UITheme.ApplySlicedSprite(bg, spWood, Color.white);
 
-            var title = CreateText(go.transform, "Title", font, 20, FontStyle.Bold, UITheme.HarvestGoldLight, TextAnchor.UpperCenter, new Vector2(0, -8), new Vector2(360, 28));
+            var title = CreateText(go.transform, "Title", font, 20, FontStyle.Bold, UITheme.HarvestGoldLight, TextAnchor.MiddleCenter, new Vector2(0f, -10f), new Vector2(380f, 26f), anchorMin: new Vector2(0.5f, 1f), anchorMax: new Vector2(0.5f, 1f));
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
             UITheme.AddTextShadow(title.gameObject, 1.5f, -1.5f, 0.8f);
-            var sub = CreateText(go.transform, "Subtitle", font, 13, FontStyle.Italic, UITheme.ParchmentCream, TextAnchor.LowerCenter, new Vector2(0, 8), new Vector2(360, 22));
+            var sub = CreateText(go.transform, "Subtitle", font, 13, FontStyle.Italic, UITheme.ParchmentCream, TextAnchor.MiddleCenter, new Vector2(0f, -38f), new Vector2(380f, 22f), anchorMin: new Vector2(0.5f, 1f), anchorMax: new Vector2(0.5f, 1f));
+            sub.rectTransform.pivot = new Vector2(0.5f, 1f);
 
             var comp = canvas.GetComponent<LocationBannerUI>() ?? canvas.gameObject.AddComponent<LocationBannerUI>();
             SerializedObject so = new SerializedObject(comp);

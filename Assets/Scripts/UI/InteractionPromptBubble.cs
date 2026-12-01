@@ -131,12 +131,14 @@ namespace FarmingSystem
             showAnim = Mathf.Min(1f, showAnim + Time.unscaledDeltaTime * 9f);
 
             // Ease-out pop-in scale
+            float baseScale = style == PromptStyle.SpeechCloud ? 0.55f : 1f;
             float t = 1f - Mathf.Pow(1f - showAnim, 3f);
-            float scale = Mathf.Lerp(0.76f, 1f, t);
+            float scale = Mathf.Lerp(0.76f, 1f, t) * baseScale;
             transform.localScale = new Vector3(scale, scale, 1f);
 
             // Gentle floating bob
-            float bob = Mathf.Sin(animTime * 3.2f) * 0.035f;
+            float bobAmp = style == PromptStyle.SpeechCloud ? 0.025f : 0.035f;
+            float bob = Mathf.Sin(animTime * 3.2f) * bobAmp;
             transform.localPosition = baseLocalPos + new Vector3(0f, bob, 0f);
 
             // Animated "..." dots inside NPC speech cloud
@@ -379,7 +381,14 @@ namespace FarmingSystem
         private void RefreshLayout()
         {
             if (bgRenderer == null) return;
-            if (style == PromptStyle.SpeechCloud) return;
+            RecordBasePos();
+            if (style == PromptStyle.SpeechCloud)
+            {
+                baseLocalPos = initialLocalPos + new Vector3(0.42f, -0.10f, 0f);
+                transform.localPosition = baseLocalPos;
+                transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+                return;
+            }
 
             float textWidth = EstimateTextWidth(labelText, labelTextMesh);
             float keyWidth = 0.34f;

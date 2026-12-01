@@ -18,6 +18,7 @@ namespace FarmingSystem
     {
         [Header("Plot Status")]
         [SerializeField] private PlotSoilState soilState = PlotSoilState.Untilled;
+        [SerializeField] private SoilQuality soilQuality = SoilQuality.Standard;
         [SerializeField] private CropData currentCrop;
         [SerializeField] private int currentGrowthStage = 0;
         [SerializeField] private bool isRipe = false;
@@ -39,6 +40,7 @@ namespace FarmingSystem
 
         [Header("Visual Renderers")]
         [SerializeField] private SpriteRenderer soilRenderer;
+        [SerializeField] private SpriteRenderer fertilizerRenderer;
         [SerializeField] private SpriteRenderer cropRenderer;
         [SerializeField] private SpriteRenderer highlightRenderer;
 
@@ -47,8 +49,12 @@ namespace FarmingSystem
         [SerializeField] private Sprite tilledDrySprite;
         [SerializeField] private Sprite tilledWateredSprite;
 
+        private static Sprite cachedRichOverlay;
+        private static Sprite cachedPristineOverlay;
+
         // Public properties
         public PlotSoilState SoilState          => soilState;
+        public SoilQuality   SoilQuality        => soilQuality;
         public CropData      CurrentCrop        => currentCrop;
         public int           CurrentGrowthStage => currentGrowthStage;
         public bool          IsRipe             => isRipe;
@@ -80,7 +86,8 @@ namespace FarmingSystem
                     UpdateRealtimeGrowth();
                 }
 
-                moistureTimer += Time.deltaTime;
+                float evapMult = WeatherManager.Instance != null ? WeatherManager.Instance.GetSoilEvaporationMultiplier() : 1f;
+                moistureTimer += Time.deltaTime * evapMult;
                 if (moistureTimer >= moistureDurationSeconds)
                 {
                     moistureTimer = 0f;
@@ -97,7 +104,23 @@ namespace FarmingSystem
                     dryTimer = 0f;
                     moistureTimer = 0f;
                     soilState = PlotSoilState.Untilled;
+                    soilQuality = SoilQuality.Standard;
                     UpdateVisuals();
+                }
+            }
+
+            // Subtle wind sway on crops during Storm / GoldenBreeze / Rain
+            if (HasCrop && cropRenderer != null && WeatherManager.Instance != null)
+            {
+                float sway = WeatherManager.Instance.GetWindSwayIntensity();
+                if (sway > 0.01f)
+                {
+                    float angle = Mathf.Sin(Time.time * (3.2f + sway * 2.5f) + transform.position.x * 1.7f) * (5.5f * sway);
+                    cropRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
+                else if (cropRenderer.transform.localRotation != Quaternion.identity)
+                {
+                    cropRenderer.transform.localRotation = Quaternion.identity;
                 }
             }
         }
@@ -119,6 +142,20 @@ namespace FarmingSystem
 
             // Ensure soil is behind characters and crops
             soilRenderer.sortingOrder = -500;
+
+            if (fertilizerRenderer == null)
+            {
+                Transform fertTrans = transform.Find("FertilizerVisual");
+                if (fertTrans != null)
+                    fertilizerRenderer = fertTrans.GetComponent<SpriteRenderer>();
+                else
+                {
+                    GameObject fertObj = new GameObject("FertilizerVisual");
+                    fertObj.transform.SetParent(transform, false);
+                    fertilizerRenderer = fertObj.AddComponent<SpriteRenderer>();
+                }
+            }
+            fertilizerRenderer.sortingOrder = -495;
 
             if (cropRenderer == null)
             {
@@ -199,7 +236,30 @@ namespace FarmingSystem
                 }
             }
 
-            // 2. Crop Sprite
+            // 2. Fertilizer / Soil Quality Overlay
+            if (fertilizerRenderer != null)
+            {
+                if (soilState != PlotSoilState.Untilled && soilQuality != SoilQuality.Standard)
+                {
+                    if (cachedRichOverlay == null)
+                        cachedRichOverlay = Resources.Load<Sprite>("Chapter3/soil_overlay_rich");
+                    if (cachedPristineOverlay == null)
+                        cachedPristineOverlay = Resources.Load<Sprite>("Chapter3/soil_overlay_pristine");
+
+                    fertilizerRenderer.enabled = true;
+                    fertilizerRenderer.sprite = soilQuality == SoilQuality.Pristine
+                        ? cachedPristineOverlay
+                        : cachedRichOverlay;
+                    fertilizerRenderer.color = Color.white;
+                }
+                else
+                {
+                    fertilizerRenderer.enabled = false;
+                    fertilizerRenderer.sprite = null;
+                }
+            }
+
+            // 3. Crop Sprite
             if (cropRenderer != null)
             {
                 if (currentCrop != null)
@@ -217,7 +277,12 @@ namespace FarmingSystem
 
         private void UpdateRealtimeGrowth()
         {
-            stageTimer += Time.deltaTime;
+            float weatherMult = WeatherManager.Instance != null
+                ? WeatherManager.Instance.GetGrowthMultiplier(currentCrop)
+                : 1f;
+            float soilMult = ItemData.GetSoilGrowthMultiplier(soilQuality);
+
+            stageTimer += Time.deltaTime * weatherMult * soilMult;
             float duration = currentCrop.realtimeSecondsPerStage;
 
             if (stageTimer >= duration)
@@ -263,9 +328,11 @@ namespace FarmingSystem
         /// Called by GardenManager.RewindDay() when the Pocket Watch is used.
         /// </summary>
         public void RestoreFromSnapshot(PlotSoilState newSoilState, CropData newCrop,
-                                        int newGrowthStage, bool newIsRipe, float newStageTimer, int newHarvestCount = 0)
+                                        int newGrowthStage, bool newIsRipe, float newStageTimer,
+                                        int newHarvestCount = 0, SoilQuality newSoilQuality = SoilQuality.Standard)
         {
             soilState          = newSoilState;
+            soilQuality        = newSoilState == PlotSoilState.Untilled ? SoilQuality.Standard : newSoilQuality;
             currentCrop        = newCrop;
             currentGrowthStage = newGrowthStage;
             isRipe             = newIsRipe;
@@ -309,6 +376,20 @@ namespace FarmingSystem
             return true;
         }
 
+        /// <summary>
+        /// Waters tilled dry soil automatically from Rain or Storm weather.
+        /// </summary>
+        public bool WaterFromWeather()
+        {
+            if (soilState != PlotSoilState.TilledDry) return false;
+
+            soilState = PlotSoilState.TilledWatered;
+            moistureTimer = 0f;
+            dryTimer = 0f;
+            UpdateVisuals();
+            return true;
+        }
+
         public bool Plant(ItemData seedItem)
         {
             if (soilState == PlotSoilState.Untilled) return false;
@@ -327,6 +408,8 @@ namespace FarmingSystem
                 StartCoroutine(AnimateBounce(cropRenderer.transform, 1.25f, 0.2f));
             if (Chapter1ProgressionManager.Instance != null)
                 Chapter1ProgressionManager.Instance.NotifySeedPlanted(this, currentCrop);
+            if (NPCQuestManager.Instance != null)
+                NPCQuestManager.Instance.NotifySeedPlanted(currentCrop);
             return true;
         }
 
@@ -335,18 +418,62 @@ namespace FarmingSystem
             harvestCount = Mathf.Max(0, count);
         }
 
+        /// <summary>
+        /// Chapter 3: Upgrades tilled soil quality using fertilizer.
+        /// </summary>
+        public bool Fertilize(SoilQuality targetQuality)
+        {
+            if (soilState == PlotSoilState.Untilled) return false;
+            if (targetQuality <= soilQuality) return false;
+
+            soilQuality = targetQuality;
+            UpdateVisuals();
+            AudioManager.Play(SFXType.PlantSeed, 0.9f, 0.1f);
+            if (Application.isPlaying && fertilizerRenderer != null)
+                StartCoroutine(AnimateBounce(fertilizerRenderer.transform, 1.2f, 0.18f));
+            return true;
+        }
+
+        /// <summary>
+        /// Chapter 3: Called by a Raccoon Raider when it steals the seed, plant, or ripe crop from this plot.
+        /// </summary>
+        public CropData StealCrop()
+        {
+            if (!HasCrop) return null;
+
+            CropData stolen = currentCrop;
+            currentCrop = null;
+            currentGrowthStage = 0;
+            isRipe = false;
+            stageTimer = 0f;
+            harvestCount = 0;
+            UpdateVisuals();
+
+            if (Application.isPlaying && soilRenderer != null)
+                StartCoroutine(AnimateBounce(soilRenderer.transform, 1.12f, 0.18f));
+
+            return stolen;
+        }
+
         public bool Harvest(PlayerInventory inventory, out ItemData harvestedItem, out int yieldAmount)
+        {
+            return Harvest(inventory, out harvestedItem, out yieldAmount, out _);
+        }
+
+        public bool Harvest(PlayerInventory inventory, out ItemData harvestedItem, out int yieldAmount, out CropQuality harvestedQuality)
         {
             harvestedItem = null;
             yieldAmount   = 0;
+            harvestedQuality = CropQuality.Normal;
 
             if (!HasCrop || !isRipe) return false;
 
             harvestedItem = currentCrop.harvestItem;
             yieldAmount   = Random.Range(currentCrop.minHarvestYield, currentCrop.maxHarvestYield + 1);
+            harvestedQuality = ItemData.RollHarvestQuality(soilQuality);
 
             if (inventory != null && harvestedItem != null)
-                inventory.AddItem(harvestedItem, yieldAmount);
+                inventory.AddItem(harvestedItem, yieldAmount, harvestedQuality);
 
             CropData harvestedCrop = currentCrop;
             harvestCount++;
@@ -366,6 +493,7 @@ namespace FarmingSystem
                 isRipe             = false;
                 stageTimer         = 0f;
                 harvestCount       = 0;
+                soilQuality        = SoilQuality.Standard;
             }
 
             UpdateVisuals();
@@ -386,9 +514,10 @@ namespace FarmingSystem
             if (HasCrop && isRipe)
             {
                 string cropName = currentCrop.cropName;
-                if (Harvest(inventory, out ItemData harvestedItem, out int count))
+                if (Harvest(inventory, out ItemData harvestedItem, out int count, out CropQuality qual))
                 {
-                    feedbackMessage = $"Harvested {count}x {cropName}!";
+                    string qualPrefix = ItemData.GetQualityBadgePrefix(qual);
+                    feedbackMessage = $"Harvested {count}x {qualPrefix}{cropName}!";
                     return true;
                 }
             }
@@ -465,7 +594,28 @@ namespace FarmingSystem
                 }
             }
 
-            // 5. Seed Pack interaction
+            // 5. Fertilizer interaction (Chapter 3)
+            if (heldItem != null && heldItem.IsFertilizer)
+            {
+                if (soilState == PlotSoilState.Untilled)
+                {
+                    feedbackMessage = "Must till soil with Hoe before fertilizing!";
+                    return false;
+                }
+                else if (soilQuality >= heldItem.fertilizerQuality)
+                {
+                    feedbackMessage = $"Soil is already {soilQuality} quality!";
+                    return false;
+                }
+                else if (Fertilize(heldItem.fertilizerQuality))
+                {
+                    inventory.ConsumeSelectedItem(1);
+                    feedbackMessage = $"Applied {heldItem.displayName}! Soil is now {ItemData.GetSoilQualityLabel(soilQuality)}.";
+                    return true;
+                }
+            }
+
+            // 6. Seed Pack interaction
             if (heldItem != null && heldItem.IsSeed)
             {
                 if (soilState == PlotSoilState.Untilled)
@@ -490,20 +640,21 @@ namespace FarmingSystem
                 }
             }
 
-            // 5. Context feedback for inspect / other
+            // 7. Context feedback for inspect / other
+            string soilSuffix = soilQuality != SoilQuality.Standard ? $" | Soil: {soilQuality}" : string.Empty;
             if (HasCrop)
             {
                 string waterStatus = IsWatered ? "Watered (Growing)" : "Needs Water!";
-                feedbackMessage = $"{currentCrop.cropName} (Stage {currentGrowthStage + 1}/{currentCrop.MaxStage + 1}) - {waterStatus}";
+                feedbackMessage = $"{currentCrop.cropName} (Stage {currentGrowthStage + 1}/{currentCrop.MaxStage + 1}) - {waterStatus}{soilSuffix}";
                 return false;
             }
 
             if (soilState == PlotSoilState.Untilled)
                 feedbackMessage = "Use the Hoe [1] to till this soil.";
             else if (soilState == PlotSoilState.TilledDry)
-                feedbackMessage = "Plant seeds [3] or water with Watering Can [2].";
+                feedbackMessage = $"Plant seeds [3] or water with Watering Can [2].{soilSuffix}";
             else
-                feedbackMessage = "Soil is watered! Plant seeds [3].";
+                feedbackMessage = $"Soil is watered! Plant seeds [3].{soilSuffix}";
 
             return false;
         }

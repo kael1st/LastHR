@@ -264,14 +264,14 @@ namespace FarmingSystem
             // Target is empty -> move entire stack
             if (toSlot.IsEmpty)
             {
-                toSlot.Set(fromSlot.Item, fromSlot.Quantity);
+                toSlot.Set(fromSlot.Item, fromSlot.Quantity, fromSlot.Quality);
                 fromSlot.Clear();
                 NotifyInventoryChanged();
                 return true;
             }
 
-            // Target has the same item and item is stackable -> stack
-            if (toSlot.Item == fromSlot.Item && toSlot.Item.maxStack > 1)
+            // Target has the same item & quality and item is stackable -> stack
+            if (toSlot.Item == fromSlot.Item && toSlot.Quality == fromSlot.Quality && toSlot.Item.maxStack > 1)
             {
                 int maxStack = toSlot.Item.maxStack;
                 int space = maxStack - toSlot.Quantity;
@@ -285,12 +285,13 @@ namespace FarmingSystem
                 }
             }
 
-            // Different item or target is at max stack -> swap slots
+            // Different item/quality or target is at max stack -> swap slots
             var tempItem = toSlot.Item;
             int tempQty = toSlot.Quantity;
+            CropQuality tempQual = toSlot.Quality;
 
-            toSlot.Set(fromSlot.Item, fromSlot.Quantity);
-            fromSlot.Set(tempItem, tempQty);
+            toSlot.Set(fromSlot.Item, fromSlot.Quantity, fromSlot.Quality);
+            fromSlot.Set(tempItem, tempQty, tempQual);
 
             NotifyInventoryChanged();
             return true;
@@ -311,9 +312,10 @@ namespace FarmingSystem
 
             var tempItem = a.Item;
             int tempQty = a.Quantity;
+            CropQuality tempQual = a.Quality;
 
-            a.Set(b.Item, b.Quantity);
-            b.Set(tempItem, tempQty);
+            a.Set(b.Item, b.Quantity, b.Quality);
+            b.Set(tempItem, tempQty, tempQual);
 
             NotifyInventoryChanged();
             return true;
@@ -338,12 +340,12 @@ namespace FarmingSystem
 
             if (toSlot.IsEmpty)
             {
-                toSlot.Set(fromSlot.Item, amountToMove);
+                toSlot.Set(fromSlot.Item, amountToMove, fromSlot.Quality);
                 fromSlot.Remove(amountToMove);
                 NotifyInventoryChanged();
                 return true;
             }
-            else if (toSlot.Item == fromSlot.Item)
+            else if (toSlot.Item == fromSlot.Item && toSlot.Quality == fromSlot.Quality)
             {
                 int space = toSlot.Item.maxStack - toSlot.Quantity;
                 if (space > 0)
@@ -360,19 +362,20 @@ namespace FarmingSystem
         }
 
         /// <summary>
-        /// Adds an item to the inventory. First tries to stack into existing matching slots,
+        /// Adds an item to the inventory with optional CropQuality. First tries to stack into existing matching slots,
         /// then fills empty slots. Checks hotbar first, then main inventory.
         /// </summary>
-        public bool AddItem(ItemData item, int amount = 1)
+        public bool AddItem(ItemData item, int amount = 1, CropQuality quality = CropQuality.Normal)
         {
             if (item == null || amount <= 0) return false;
 
+            CropQuality effectiveQuality = item.IsCrop ? quality : CropQuality.Normal;
             int remaining = amount;
 
-            // 1. Try stacking into existing slots of the same item
+            // 1. Try stacking into existing slots of the same item & quality
             for (int i = 0; i < slots.Length; i++)
             {
-                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quantity < item.maxStack)
+                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quality == effectiveQuality && slots[i].Quantity < item.maxStack)
                 {
                     remaining = slots[i].Add(remaining);
                     if (remaining <= 0)
@@ -389,7 +392,7 @@ namespace FarmingSystem
                 if (slots[i].IsEmpty)
                 {
                     int toAdd = Mathf.Min(remaining, item.maxStack);
-                    slots[i].Set(item, toAdd);
+                    slots[i].Set(item, toAdd, effectiveQuality);
                     remaining -= toAdd;
                     if (remaining <= 0)
                     {
@@ -407,17 +410,18 @@ namespace FarmingSystem
         /// Checks whether the inventory has enough space to hold the specified quantity of an item
         /// without modifying inventory contents.
         /// </summary>
-        public bool CanAddItem(ItemData item, int amount = 1)
+        public bool CanAddItem(ItemData item, int amount = 1, CropQuality quality = CropQuality.Normal)
         {
             if (item == null || amount <= 0) return false;
             if (slots == null) return false;
 
+            CropQuality effectiveQuality = item.IsCrop ? quality : CropQuality.Normal;
             int remaining = amount;
 
             // 1. Check existing matching slots with space
             for (int i = 0; i < slots.Length; i++)
             {
-                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quantity < item.maxStack)
+                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quality == effectiveQuality && slots[i].Quantity < item.maxStack)
                 {
                     remaining -= (item.maxStack - slots[i].Quantity);
                     if (remaining <= 0) return true;
@@ -471,6 +475,31 @@ namespace FarmingSystem
             return remainingToRemove <= 0;
         }
 
+        public bool RemoveItem(ItemData item, int amount, CropQuality quality)
+        {
+            if (item == null || amount <= 0) return false;
+            CropQuality effectiveQuality = item.IsCrop ? quality : CropQuality.Normal;
+
+            int remainingToRemove = amount;
+
+            for (int i = slots.Length - 1; i >= 0; i--)
+            {
+                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quality == effectiveQuality)
+                {
+                    int removed = slots[i].Remove(remainingToRemove);
+                    remainingToRemove -= removed;
+                    if (remainingToRemove <= 0)
+                    {
+                        NotifyInventoryChanged();
+                        return true;
+                    }
+                }
+            }
+
+            NotifyInventoryChanged();
+            return remainingToRemove <= 0;
+        }
+
         public int CountItem(ItemData item)
         {
             if (item == null || slots == null) return 0;
@@ -485,10 +514,74 @@ namespace FarmingSystem
             return total;
         }
 
+        public int CountItem(ItemData item, CropQuality quality)
+        {
+            if (item == null || slots == null) return 0;
+            CropQuality effectiveQuality = item.IsCrop ? quality : CropQuality.Normal;
+            int total = 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (!slots[i].IsEmpty && slots[i].Item == item && slots[i].Quality == effectiveQuality)
+                {
+                    total += slots[i].Quantity;
+                }
+            }
+            return total;
+        }
+
         public bool HasItem(ItemData item, int amount = 1)
         {
             if (item == null || amount <= 0) return false;
             return CountItem(item) >= amount;
+        }
+
+        public struct SellableCropStack
+        {
+            public ItemData item;
+            public CropQuality quality;
+            public int quantity;
+        }
+
+        /// <summary>
+        /// Gathers all distinct (ItemData, CropQuality) sellable crop stacks in the player's inventory.
+        /// </summary>
+        public System.Collections.Generic.List<SellableCropStack> GetSellableCropStacks()
+        {
+            var result = new System.Collections.Generic.List<SellableCropStack>();
+            if (slots == null) return result;
+
+            var counts = new System.Collections.Generic.Dictionary<(ItemData, CropQuality), int>();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var s = slots[i];
+                if (!s.IsEmpty && s.Item != null && s.Item.IsSellableToVendor)
+                {
+                    var key = (s.Item, s.Quality);
+                    if (counts.ContainsKey(key))
+                        counts[key] += s.Quantity;
+                    else
+                        counts[key] = s.Quantity;
+                }
+            }
+
+            foreach (var kv in counts)
+            {
+                result.Add(new SellableCropStack
+                {
+                    item = kv.Key.Item1,
+                    quality = kv.Key.Item2,
+                    quantity = kv.Value
+                });
+            }
+
+            result.Sort((a, b) =>
+            {
+                int cmp = b.item.GetSellPrice(b.quality).CompareTo(a.item.GetSellPrice(a.quality));
+                if (cmp != 0) return cmp;
+                return b.quality.CompareTo(a.quality);
+            });
+
+            return result;
         }
 
         /// <summary>

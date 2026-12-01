@@ -50,6 +50,18 @@ namespace FarmingSystem
             if (QuotaManager.Instance != null)
                 QuotaManager.Instance.OnQuotaUpdated += HandleQuotaUpdated;
 
+            if (WeatherManager.Instance != null)
+                WeatherManager.Instance.OnWeatherChanged += HandleWeatherChanged;
+
+            if (NPCQuestManager.Instance != null)
+                NPCQuestManager.Instance.OnQuestsUpdated += HandleQuestsUpdated;
+
+            if (Chapter2ProgressionManager.Instance != null)
+            {
+                Chapter2ProgressionManager.Instance.OnChapter2Started += RefreshDisplay;
+                Chapter2ProgressionManager.Instance.OnChapter2Completed += RefreshDisplay;
+            }
+
             RefreshDisplay();
             StartCoroutine(PlayChapter1FlashTransition());
         }
@@ -68,6 +80,18 @@ namespace FarmingSystem
             if (QuotaManager.Instance != null)
                 QuotaManager.Instance.OnQuotaUpdated -= HandleQuotaUpdated;
 
+            if (WeatherManager.Instance != null)
+                WeatherManager.Instance.OnWeatherChanged -= HandleWeatherChanged;
+
+            if (NPCQuestManager.Instance != null)
+                NPCQuestManager.Instance.OnQuestsUpdated -= HandleQuestsUpdated;
+
+            if (Chapter2ProgressionManager.Instance != null)
+            {
+                Chapter2ProgressionManager.Instance.OnChapter2Started -= RefreshDisplay;
+                Chapter2ProgressionManager.Instance.OnChapter2Completed -= RefreshDisplay;
+            }
+
             if (Instance == this) Instance = null;
         }
 
@@ -85,6 +109,8 @@ namespace FarmingSystem
         private void HandleStageChanged(Chapter1Stage stage) => RefreshDisplay();
         private void HandleTimeOrQuotaChanged(int h, int m) => RefreshDisplay();
         private void HandleQuotaUpdated(int idx, long prog, long target, int days) => RefreshDisplay();
+        private void HandleWeatherChanged(WeatherType w) => RefreshDisplay();
+        private void HandleQuestsUpdated() => RefreshDisplay();
 
         public void RefreshDisplay()
         {
@@ -143,8 +169,54 @@ namespace FarmingSystem
                     break;
 
                 case Chapter1Stage.Completed_DailyLoop:
-                    UpdateDailyLoopGuidance();
+                    if (Chapter2ProgressionManager.Instance != null && Chapter2ProgressionManager.Instance.IsChapter2Active)
+                        UpdateChapter2Guidance();
+                    else
+                        UpdateDailyLoopGuidance();
                     break;
+            }
+        }
+
+        private void UpdateChapter2Guidance()
+        {
+            var qm = QuotaManager.Instance;
+            long target = qm != null ? qm.CurrentQuotaTarget : 150;
+            long remaining = qm != null ? System.Math.Max(0, qm.CurrentQuotaTarget - qm.CurrentQuotaProgress) : target;
+            bool isMet = qm != null && qm.IsQuotaMet;
+
+            string weatherName = WeatherManager.Instance != null
+                ? WeatherManager.GetWeatherDisplayName(WeatherManager.Instance.CurrentWeather).ToUpperInvariant()
+                : "SUNNY";
+
+            stageHeaderText.text = $"CHAPTER 2: CHANGING SKIES  •  {weatherName}";
+
+            var nqm = NPCQuestManager.Instance;
+            int done = nqm != null ? nqm.GetCompletedQuestCount() : 0;
+            int total = nqm != null ? nqm.GetTotalQuestCount() : 3;
+
+            objectiveTitleText.text = isMet
+                ? $"Quota Met! Village Quests: {done}/{total}"
+                : $"Quota: {remaining:N0} G Left  •  Quests: {done}/{total}";
+
+            if (nqm != null && nqm.Quests.Count > 0)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < nqm.Quests.Count; i++)
+                {
+                    var q = nqm.Quests[i];
+                    string mark = q.status == NPCQuestStatus.Completed ? "✓"
+                        : (q.status == NPCQuestStatus.ReadyToTurnIn ? "★" : "•");
+                    string suffix = q.status == NPCQuestStatus.ReadyToTurnIn ? " (Turn in!)" : "";
+                    sb.Append($"{mark} {q.npcName.Split(' ')[q.npcName.Split(' ').Length - 1]}: {q.GetProgressLabel()}{suffix}");
+                    if (i < nqm.Quests.Count - 1) sb.Append("\n");
+                }
+                hintBodyText.text = sb.ToString();
+            }
+            else
+            {
+                hintBodyText.text = WeatherManager.Instance != null
+                    ? WeatherManager.GetWeatherShortEffect(WeatherManager.Instance.CurrentWeather)
+                    : "Fulfill the Daily Quota and help villagers with their quests.";
             }
         }
 
@@ -406,6 +478,10 @@ namespace FarmingSystem
             var rootRT = root.AddComponent<RectTransform>();
             rootRT.anchorMin = Vector2.zero; rootRT.anchorMax = Vector2.one;
             rootRT.offsetMin = Vector2.zero; rootRT.offsetMax = Vector2.zero;
+
+            var overrideCanvas = root.AddComponent<Canvas>();
+            overrideCanvas.overrideSorting = true;
+            overrideCanvas.sortingOrder = 300;
 
             var cg = root.AddComponent<CanvasGroup>();
             cg.alpha = 1f;

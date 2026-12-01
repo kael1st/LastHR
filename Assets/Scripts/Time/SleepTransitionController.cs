@@ -175,6 +175,15 @@ namespace FarmingSystem
 
             transitionCanvas.gameObject.SetActive(false);
             isSleeping = false;
+
+            if (Chapter2ProgressionManager.Instance != null)
+            {
+                Chapter2ProgressionManager.Instance.ShowPendingIntroCutsceneIfAny();
+            }
+            if (Chapter3ProgressionManager.Instance != null)
+            {
+                Chapter3ProgressionManager.Instance.ShowPendingIntroCutsceneIfAny();
+            }
         }
 
         private void SetEyelidCoverage(float coverage01)

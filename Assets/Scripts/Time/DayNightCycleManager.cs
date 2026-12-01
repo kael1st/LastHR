@@ -41,6 +41,9 @@ namespace FarmingSystem
         private Sprite iconEvening;
         private Sprite iconNight;
 
+        private WeatherType lastWeather = WeatherType.Sunny;
+        private bool lastWeatherActive = false;
+
         private DayTimePhase currentPhase = DayTimePhase.Morning;
 
         public DayTimePhase CurrentPhase => currentPhase;
@@ -81,16 +84,29 @@ namespace FarmingSystem
         {
             float hour = TimeManager.Instance != null ? TimeManager.Instance.CurrentGameHourFloat : 8f;
 
-            // 1. Determine current phase
+            // 1. Determine current phase & weather
             DayTimePhase newPhase = GetPhaseForHour(hour);
-            if (forceBadgeUpdate || newPhase != currentPhase)
+            bool weatherActive = WeatherManager.Instance != null && WeatherManager.Instance.IsWeatherSystemActive;
+            WeatherType curWeather = WeatherManager.Instance != null ? WeatherManager.Instance.CurrentWeather : WeatherType.Sunny;
+
+            if (forceBadgeUpdate || newPhase != currentPhase || weatherActive != lastWeatherActive || curWeather != lastWeather)
             {
                 currentPhase = newPhase;
+                lastWeatherActive = weatherActive;
+                lastWeather = curWeather;
                 UpdatePhaseBadge(currentPhase);
             }
 
             // 2. Smoothly interpolate world atmosphere tint
             Color targetColor = EvaluateAtmosphereColor(hour);
+            if (weatherActive && WeatherManager.Instance != null)
+            {
+                Color wTint = WeatherManager.Instance.GetWeatherTintOverlay();
+                if (wTint.a > 0.001f)
+                {
+                    targetColor = Color.Lerp(targetColor, new Color(wTint.r, wTint.g, wTint.b, Mathf.Max(targetColor.a, wTint.a)), 0.65f);
+                }
+            }
 
             // Soften exterior night/evening tint when inside the cozy cottage (y > 25)
             if (playerTransform == null)
@@ -187,6 +203,23 @@ namespace FarmingSystem
                     phaseLabelText.color = new Color(0.68f, 0.82f, 1.0f, 1f);
                     if (weatherSubText != null) weatherSubText.text = "Starlit Sky";
                     break;
+            }
+
+            // Override weather subtext & icon when Chapter 2 Weather System is active
+            if (WeatherManager.Instance != null && WeatherManager.Instance.IsWeatherSystemActive)
+            {
+                WeatherType w = WeatherManager.Instance.CurrentWeather;
+                if (weatherSubText != null)
+                {
+                    weatherSubText.text = WeatherManager.GetWeatherDisplayName(w);
+                }
+
+                if (w != WeatherType.Sunny)
+                {
+                    Sprite weatherSprite = Resources.Load<Sprite>($"UI/weather_{w.ToString().ToLowerInvariant()}");
+                    if (weatherSprite != null)
+                        phaseIconImage.sprite = weatherSprite;
+                }
             }
         }
 

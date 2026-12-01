@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,6 +30,29 @@ namespace FarmingSystem
 
         [Header("Settings")]
         [SerializeField] private bool startOpen = false;
+
+        private enum TestEntryKind
+        {
+            Item,
+            SoilTillAll,
+            SoilWaterAll,
+            SoilFertilizeRich,
+            SoilFertilizePristine,
+            SoilAdvanceCrops,
+            SoilResetUntilled
+        }
+
+        private struct TestDropdownEntry
+        {
+            public string label;
+            public TestEntryKind kind;
+            public ItemData item;
+        }
+
+        private readonly List<TestDropdownEntry> dropdownEntries = new List<TestDropdownEntry>();
+        private Dropdown testItemDropdown;
+        private Text qualityToggleText;
+        private CropQuality selectedCropQuality = CropQuality.Normal;
 
         private bool isInternalUpdate = false;
 
@@ -178,6 +202,134 @@ namespace FarmingSystem
             }
         }
 
+        public void OnTriggerChapter2()
+        {
+            if (Chapter2ProgressionManager.Instance == null && FindObjectOfType<Chapter2ProgressionManager>() == null)
+            {
+                var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
+                if (qm != null) qm.gameObject.AddComponent<Chapter2ProgressionManager>();
+                else gameObject.AddComponent<Chapter2ProgressionManager>();
+            }
+
+            if (Chapter2ProgressionManager.Instance != null)
+            {
+                Chapter2ProgressionManager.Instance.BeginChapter2(showIntroCutscene: true);
+                if (InventoryUI.Instance != null)
+                    InventoryUI.Instance.ShowNotification("[Test] Chapter 2 triggered!", true);
+            }
+        }
+
+        public void OnTriggerChapter3()
+        {
+            if (Chapter3ProgressionManager.Instance == null && FindObjectOfType<Chapter3ProgressionManager>() == null)
+            {
+                var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
+                if (qm != null) qm.gameObject.AddComponent<Chapter3ProgressionManager>();
+                else gameObject.AddComponent<Chapter3ProgressionManager>();
+            }
+
+            if (Chapter3ProgressionManager.Instance != null)
+            {
+                Chapter3ProgressionManager.Instance.BeginChapter3(showIntroCutscene: true);
+                if (InventoryUI.Instance != null)
+                    InventoryUI.Instance.ShowNotification("[Test] Chapter 3 triggered!", true);
+            }
+        }
+
+        public void OnTriggerRaccoonRaid()
+        {
+            if (Chapter3ProgressionManager.Instance == null || !Chapter3ProgressionManager.Instance.IsChapter3Active)
+                OnTriggerChapter3();
+
+            if (RaccoonRaidManager.Instance == null && FindObjectOfType<RaccoonRaidManager>() == null)
+            {
+                var qm = QuotaManager.Instance != null ? QuotaManager.Instance : FindObjectOfType<QuotaManager>();
+                if (qm != null) qm.gameObject.AddComponent<RaccoonRaidManager>();
+                else gameObject.AddComponent<RaccoonRaidManager>();
+            }
+
+            if (RaccoonRaidManager.Instance != null)
+            {
+                bool spawned = RaccoonRaidManager.Instance.TrySpawnRaid(ignoreConditions: true);
+                if (!spawned && InventoryUI.Instance != null)
+                    InventoryUI.Instance.ShowNotification("[Test] Plant a crop/seed on a plot first for the raccoon to target!", false);
+            }
+        }
+
+        public void OnAddTestCoins()
+        {
+            if (CurrencyManager.Instance != null)
+            {
+                CurrencyManager.Instance.AddCoins(500);
+                if (InventoryUI.Instance != null)
+                    InventoryUI.Instance.ShowNotification("[Test] Added +500 G!", true);
+            }
+        }
+
+        public void OnCycleCropQuality()
+        {
+            selectedCropQuality = (CropQuality)(((int)selectedCropQuality + 1) % 3);
+            if (qualityToggleText != null)
+                qualityToggleText.text = $"Qual: {ItemData.GetQualityLabel(selectedCropQuality)}";
+        }
+
+        public void OnApplyDropdownAction(int amount)
+        {
+            if (testItemDropdown == null || dropdownEntries.Count == 0) return;
+            int idx = Mathf.Clamp(testItemDropdown.value, 0, dropdownEntries.Count - 1);
+            var entry = dropdownEntries[idx];
+
+            if (entry.kind == TestEntryKind.Item)
+            {
+                if (entry.item == null || PlayerInventory.Instance == null) return;
+                CropQuality q = entry.item.IsCrop ? selectedCropQuality : CropQuality.Normal;
+                PlayerInventory.Instance.AddItem(entry.item, amount, q);
+                string qualPrefix = entry.item.IsCrop ? ItemData.GetQualityBadgePrefix(q) : string.Empty;
+                if (InventoryUI.Instance != null)
+                    InventoryUI.Instance.ShowNotification($"[Test] Added {amount}x {qualPrefix}{entry.item.displayName}", true);
+                return;
+            }
+
+            GardenPlot[] plots = FindObjectsOfType<GardenPlot>();
+            int count = 0;
+            foreach (var p in plots)
+            {
+                if (p == null) continue;
+                switch (entry.kind)
+                {
+                    case TestEntryKind.SoilTillAll:
+                        if (p.Till()) count++;
+                        break;
+                    case TestEntryKind.SoilWaterAll:
+                        if (!p.IsTilled) p.Till();
+                        if (p.Water()) count++;
+                        break;
+                    case TestEntryKind.SoilFertilizeRich:
+                        if (!p.IsTilled) p.Till();
+                        if (p.Fertilize(SoilQuality.Rich)) count++;
+                        break;
+                    case TestEntryKind.SoilFertilizePristine:
+                        if (!p.IsTilled) p.Till();
+                        if (p.Fertilize(SoilQuality.Pristine)) count++;
+                        break;
+                    case TestEntryKind.SoilAdvanceCrops:
+                        if (p.HasCrop && !p.IsRipe)
+                        {
+                            p.AdvanceGrowthStage();
+                            count++;
+                        }
+                        break;
+                    case TestEntryKind.SoilResetUntilled:
+                        p.RestoreFromSnapshot(PlotSoilState.Untilled, null, 0, false, 0f, 0, SoilQuality.Standard);
+                        count++;
+                        break;
+                }
+            }
+
+            if (InventoryUI.Instance != null)
+                InventoryUI.Instance.ShowNotification($"[Test] {entry.label} ({count} plots)", true);
+        }
+
         // ─── Programmatic UI Construction ───
 
         public void BuildHUD()
@@ -223,7 +375,7 @@ namespace FarmingSystem
             toggleTxtRT.anchorMin = Vector2.zero; toggleTxtRT.anchorMax = Vector2.one;
             toggleTxtRT.offsetMin = new Vector2(2f, 2f); toggleTxtRT.offsetMax = new Vector2(-2f, 0f);
             var toggleTxt = toggleTxtGO.AddComponent<Text>();
-            toggleTxt.text = "⏱ TIME TESTER";
+            toggleTxt.text = "TEST MENU";
             toggleTxt.fontSize = 13;
             toggleTxt.fontStyle = FontStyle.Bold;
             toggleTxt.alignment = TextAnchor.MiddleCenter;
@@ -238,8 +390,8 @@ namespace FarmingSystem
             pRT.anchorMin = new Vector2(0.5f, 0.5f);
             pRT.anchorMax = new Vector2(0.5f, 0.5f);
             pRT.pivot     = new Vector2(0.5f, 0.5f);
-            pRT.anchoredPosition = new Vector2(260, 70); // Placed safely in upper right, away from all default HUD
-            pRT.sizeDelta        = new Vector2(346, 334);
+            pRT.anchoredPosition = new Vector2(260, 40); // Placed safely in upper right, away from all default HUD
+            pRT.sizeDelta        = new Vector2(366, 476);
             var pImg = panelRoot.AddComponent<Image>();
             UITheme.ApplySlicedSprite(pImg, spPanelWood, Color.white);
             pImg.raycastTarget = true;
@@ -270,7 +422,7 @@ namespace FarmingSystem
             hTxtRT.anchorMin = Vector2.zero; hTxtRT.anchorMax = Vector2.one;
             hTxtRT.offsetMin = new Vector2(10, 0); hTxtRT.offsetMax = new Vector2(-36, 0);
             var hTxt = hTxtGO.AddComponent<Text>();
-            hTxt.text = "⏱ TIME TESTER  ⋮⋮ <i>(Drag to move)</i>";
+            hTxt.text = "TEST MENU  ⋮⋮ <i>(Drag to move)</i>";
             hTxt.fontSize = 13;
             hTxt.fontStyle = FontStyle.Bold;
             hTxt.alignment = TextAnchor.MiddleLeft;
@@ -454,9 +606,25 @@ namespace FarmingSystem
             CreateButton(panelRoot.transform, "10x", new Vector2(210, -208), new Vector2(44, 22), () => OnSetSpeed(10f), new Color(0.2f, 0.35f, 0.45f));
             CreateButton(panelRoot.transform, "30x", new Vector2(258, -208), new Vector2(46, 22), () => OnSetSpeed(30f), new Color(0.35f, 0.2f, 0.45f));
 
-            // Ending Cutscene trigger row
-            CreateText(panelRoot.transform, "<b>Ending:</b>", new Vector2(8, -240), new Vector2(80, 26), 12, TextAnchor.MiddleLeft, Color.white);
-            CreateButton(panelRoot.transform, "★ Trigger Ending (Win)", new Vector2(86, -240), new Vector2(218, 26), OnTriggerEnding, UITheme.ForestGreen);
+            // Chapters & Events trigger rows
+            CreateText(panelRoot.transform, "<b>Chapters:</b>", new Vector2(8, -238), new Vector2(76, 26), 12, TextAnchor.MiddleLeft, Color.white);
+            CreateButton(panelRoot.transform, "Trigger Ch.2", new Vector2(86, -238), new Vector2(86, 26), OnTriggerChapter2, new Color(0.22f, 0.45f, 0.65f));
+            CreateButton(panelRoot.transform, "Trigger Ch.3", new Vector2(176, -238), new Vector2(86, 26), OnTriggerChapter3, new Color(0.50f, 0.32f, 0.65f));
+            CreateButton(panelRoot.transform, "Win End", new Vector2(266, -238), new Vector2(78, 26), OnTriggerEnding, UITheme.ForestGreen);
+
+            CreateText(panelRoot.transform, "<b>Events:</b>", new Vector2(8, -270), new Vector2(76, 26), 12, TextAnchor.MiddleLeft, Color.white);
+            CreateButton(panelRoot.transform, "Spawn Raccoon Raid (F8)", new Vector2(86, -270), new Vector2(176, 26), OnTriggerRaccoonRaid, new Color(0.65f, 0.28f, 0.22f));
+            CreateButton(panelRoot.transform, "+500 G", new Vector2(266, -270), new Vector2(78, 26), OnAddTestCoins, new Color(0.65f, 0.48f, 0.14f));
+
+            // Item & Soil Spawner Dropdown
+            CreateText(panelRoot.transform, "<b>Items & Soil:</b>", new Vector2(8, -304), new Vector2(160, 20), 12, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
+            testItemDropdown = CreateDropdown(panelRoot.transform, new Vector2(8, -326), new Vector2(346, 28));
+            PopulateTestDropdown();
+
+            var qualBtn = CreateButton(panelRoot.transform, "Qual: Normal", new Vector2(8, -360), new Vector2(106, 26), OnCycleCropQuality, new Color(0.35f, 0.35f, 0.45f));
+            qualityToggleText = qualBtn.GetComponentInChildren<Text>();
+            CreateButton(panelRoot.transform, "Add / Apply (x1)", new Vector2(118, -360), new Vector2(126, 26), () => OnApplyDropdownAction(1), new Color(0.22f, 0.55f, 0.30f));
+            CreateButton(panelRoot.transform, "Add x5", new Vector2(248, -360), new Vector2(106, 26), () => OnApplyDropdownAction(5), new Color(0.20f, 0.45f, 0.28f));
 
             // Hotkey Help footer
             var helpGO = new GameObject("HelpFooter");
@@ -465,13 +633,178 @@ namespace FarmingSystem
             helpRT.anchorMin = new Vector2(0, 0); helpRT.anchorMax = new Vector2(1, 0);
             helpRT.pivot = new Vector2(0.5f, 0);
             helpRT.anchoredPosition = new Vector2(0, 8);
-            helpRT.sizeDelta = new Vector2(-16, 42);
+            helpRT.sizeDelta = new Vector2(-16, 48);
             var helpTxt = helpGO.AddComponent<Text>();
-            helpTxt.text = "<color=#AAAAAA><b>Hotkeys:</b> F1=6AM, F2=12PM, F3=6:55PM, F4=7PM(Unlock), [ / ]=-/+1h, P=Pause, ` =Toggle Panel</color>";
+            helpTxt.text = "<color=#AAAAAA><b>Hotkeys:</b> F1=6AM, F2=12PM, F3=6:55PM, F4=7PM, F5=10PM, F8=Raccoon, [ / ]=-/+1h, P=Pause, `=Menu</color>";
             helpTxt.fontSize = 11;
             helpTxt.alignment = TextAnchor.UpperLeft;
             helpTxt.supportRichText = true;
             AssignFont(helpTxt);
+        }
+
+        private void PopulateTestDropdown()
+        {
+            if (testItemDropdown == null) return;
+            dropdownEntries.Clear();
+
+            // 1. Soil & Plot Test Actions
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Till All Plots", kind = TestEntryKind.SoilTillAll });
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Water All Plots", kind = TestEntryKind.SoilWaterAll });
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Fertilize All (Rich - Silver ★)", kind = TestEntryKind.SoilFertilizeRich });
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Fertilize All (Pristine - Gold ★★)", kind = TestEntryKind.SoilFertilizePristine });
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Advance All Crops +1 Stage", kind = TestEntryKind.SoilAdvanceCrops });
+            dropdownEntries.Add(new TestDropdownEntry { label = "[SOIL] Reset All Plots (Untilled)", kind = TestEntryKind.SoilResetUntilled });
+
+            // 2. Discover all ItemData assets
+            var discovered = new List<ItemData>();
+            var seen = new HashSet<ItemData>();
+
+            foreach (var item in Resources.FindObjectsOfTypeAll<ItemData>())
+            {
+                if (item != null && !seen.Contains(item))
+                {
+                    seen.Add(item);
+                    discovered.Add(item);
+                }
+            }
+
+#if UNITY_EDITOR
+            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:ItemData");
+            foreach (string guid in guids)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var item = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemData>(path);
+                if (item != null && !seen.Contains(item))
+                {
+                    seen.Add(item);
+                    discovered.Add(item);
+                }
+            }
+#endif
+
+            discovered.Sort((a, b) =>
+            {
+                int typeCmp = a.itemType.CompareTo(b.itemType);
+                if (typeCmp != 0) return typeCmp;
+                return string.Compare(a.displayName, b.displayName, System.StringComparison.OrdinalIgnoreCase);
+            });
+
+            foreach (var item in discovered)
+            {
+                dropdownEntries.Add(new TestDropdownEntry
+                {
+                    label = $"[{item.itemType.ToString().ToUpper()}] {item.displayName}",
+                    kind = TestEntryKind.Item,
+                    item = item
+                });
+            }
+
+            var options = new List<Dropdown.OptionData>(dropdownEntries.Count);
+            foreach (var e in dropdownEntries)
+                options.Add(new Dropdown.OptionData(e.label));
+
+            testItemDropdown.ClearOptions();
+            testItemDropdown.AddOptions(options);
+            testItemDropdown.value = 0;
+            testItemDropdown.RefreshShownValue();
+        }
+
+        private Dropdown CreateDropdown(Transform parent, Vector2 anchoredPos, Vector2 size)
+        {
+            var ddGO = new GameObject("TestItemDropdown");
+            ddGO.transform.SetParent(parent, false);
+            var ddRT = ddGO.AddComponent<RectTransform>();
+            ddRT.anchorMin = new Vector2(0, 1); ddRT.anchorMax = new Vector2(0, 1);
+            ddRT.pivot = new Vector2(0, 1);
+            ddRT.anchoredPosition = anchoredPos;
+            ddRT.sizeDelta = size;
+            var ddBg = ddGO.AddComponent<Image>();
+            ddBg.color = new Color(0.16f, 0.18f, 0.24f, 1f);
+
+            var dd = ddGO.AddComponent<Dropdown>();
+            dd.targetGraphic = ddBg;
+
+            // Caption Label
+            var lblGO = new GameObject("Label");
+            lblGO.transform.SetParent(ddGO.transform, false);
+            var lblRT = lblGO.AddComponent<RectTransform>();
+            lblRT.anchorMin = Vector2.zero; lblRT.anchorMax = Vector2.one;
+            lblRT.offsetMin = new Vector2(8, 2); lblRT.offsetMax = new Vector2(-24, -2);
+            var lblTxt = lblGO.AddComponent<Text>();
+            lblTxt.fontSize = 12; lblTxt.color = Color.white; lblTxt.alignment = TextAnchor.MiddleLeft;
+            AssignFont(lblTxt);
+            dd.captionText = lblTxt;
+
+            // Arrow
+            var arrGO = new GameObject("Arrow");
+            arrGO.transform.SetParent(ddGO.transform, false);
+            var arrRT = arrGO.AddComponent<RectTransform>();
+            arrRT.anchorMin = new Vector2(1, 0.5f); arrRT.anchorMax = new Vector2(1, 0.5f);
+            arrRT.pivot = new Vector2(1, 0.5f);
+            arrRT.anchoredPosition = new Vector2(-6, 0);
+            arrRT.sizeDelta = new Vector2(16, 16);
+            var arrTxt = arrGO.AddComponent<Text>();
+            arrTxt.text = "▼"; arrTxt.fontSize = 11; arrTxt.color = UITheme.HarvestGoldLight;
+            arrTxt.alignment = TextAnchor.MiddleCenter;
+            AssignFont(arrTxt);
+
+            // Template (ScrollRect)
+            var tmplGO = new GameObject("Template");
+            tmplGO.transform.SetParent(ddGO.transform, false);
+            var tmplRT = tmplGO.AddComponent<RectTransform>();
+            tmplRT.anchorMin = new Vector2(0, 0); tmplRT.anchorMax = new Vector2(1, 0);
+            tmplRT.pivot = new Vector2(0.5f, 1);
+            tmplRT.anchoredPosition = Vector2.zero;
+            tmplRT.sizeDelta = new Vector2(0, 180);
+            var tmplImg = tmplGO.AddComponent<Image>();
+            tmplImg.color = new Color(0.12f, 0.14f, 0.19f, 0.98f);
+            var scroll = tmplGO.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            var vpGO = new GameObject("Viewport");
+            vpGO.transform.SetParent(tmplGO.transform, false);
+            var vpRT = vpGO.AddComponent<RectTransform>();
+            vpRT.anchorMin = Vector2.zero; vpRT.anchorMax = Vector2.one;
+            vpRT.offsetMin = Vector2.zero; vpRT.offsetMax = Vector2.zero;
+            vpGO.AddComponent<Image>().color = Color.clear;
+            vpGO.AddComponent<RectMask2D>();
+            scroll.viewport = vpRT;
+
+            var contentGO = new GameObject("Content");
+            contentGO.transform.SetParent(vpGO.transform, false);
+            var contentRT = contentGO.AddComponent<RectTransform>();
+            contentRT.anchorMin = new Vector2(0, 1); contentRT.anchorMax = new Vector2(1, 1);
+            contentRT.pivot = new Vector2(0.5f, 1);
+            contentRT.anchoredPosition = Vector2.zero;
+            contentRT.sizeDelta = new Vector2(0, 26);
+            scroll.content = contentRT;
+
+            var itemGO = new GameObject("Item");
+            itemGO.transform.SetParent(contentGO.transform, false);
+            var itemRT = itemGO.AddComponent<RectTransform>();
+            itemRT.anchorMin = new Vector2(0, 0.5f); itemRT.anchorMax = new Vector2(1, 0.5f);
+            itemRT.sizeDelta = new Vector2(0, 24);
+            var itemBg = itemGO.AddComponent<Image>();
+            itemBg.color = new Color(0.18f, 0.21f, 0.28f, 1f);
+            var itemToggle = itemGO.AddComponent<Toggle>();
+            itemToggle.targetGraphic = itemBg;
+
+            var itemLblGO = new GameObject("Item Label");
+            itemLblGO.transform.SetParent(itemGO.transform, false);
+            var itemLblRT = itemLblGO.AddComponent<RectTransform>();
+            itemLblRT.anchorMin = Vector2.zero; itemLblRT.anchorMax = Vector2.one;
+            itemLblRT.offsetMin = new Vector2(8, 1); itemLblRT.offsetMax = new Vector2(-8, -1);
+            var itemLblTxt = itemLblGO.AddComponent<Text>();
+            itemLblTxt.fontSize = 12; itemLblTxt.color = Color.white; itemLblTxt.alignment = TextAnchor.MiddleLeft;
+            AssignFont(itemLblTxt);
+
+            dd.template = tmplRT;
+            dd.itemText = itemLblTxt;
+            tmplGO.SetActive(false);
+
+            return dd;
         }
 
         private Text CreateText(Transform parent, string text, Vector2 anchoredPos, Vector2 size, int fontSize, TextAnchor alignment, Color color)

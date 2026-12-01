@@ -78,7 +78,7 @@ namespace FarmingSystem
             }
         }
 
-        public void OpenDialogue(NPCProfileData profile, DialogueCategory category, List<string> lines, Action actionCallback = null)
+        public void OpenDialogue(NPCProfileData profile, DialogueCategory category, List<string> lines, Action actionCallback = null, string customActionLabel = null)
         {
             if (profile == null || lines == null || lines.Count == 0) return;
 
@@ -92,16 +92,21 @@ namespace FarmingSystem
             if (occupationText != null)
                 occupationText.text = profile.occupation;
             if (categoryBadgeText != null)
-                categoryBadgeText.text = NPCProfileData.GetCategoryLabel(category).ToUpperInvariant();
+                categoryBadgeText.text = !string.IsNullOrEmpty(customActionLabel)
+                    ? "VILLAGE QUEST"
+                    : NPCProfileData.GetCategoryLabel(category).ToUpperInvariant();
             if (categoryBadgeBg != null)
-                categoryBadgeBg.color = GetCategoryColor(category);
+                categoryBadgeBg.color = !string.IsNullOrEmpty(customActionLabel)
+                    ? new Color(0.84f, 0.54f, 0.18f, 1f)
+                    : GetCategoryColor(category);
 
             if (actionButton != null)
             {
-                bool showAction = (profile.opensGeneralStore || profile.opensMerchantShop) && actionCallback != null;
+                bool hasCustomAction = !string.IsNullOrEmpty(customActionLabel) && actionCallback != null;
+                bool showAction = hasCustomAction || ((profile.opensGeneralStore || profile.opensMerchantShop) && actionCallback != null);
                 actionButton.gameObject.SetActive(showAction);
                 if (showAction && actionButtonText != null)
-                    actionButtonText.text = profile.shopButtonLabel;
+                    actionButtonText.text = hasCustomAction ? customActionLabel : profile.shopButtonLabel;
             }
 
             if (modalRoot != null)

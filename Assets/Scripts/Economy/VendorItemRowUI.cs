@@ -20,22 +20,30 @@ namespace FarmingSystem
         [SerializeField] private Button button;
 
         private ItemData currentItem;
+        private CropQuality currentQuality = CropQuality.Normal;
         private int currentQuantity;
         private Action<ItemData> onSelectCallback;
 
         public ItemData Item => currentItem;
+        public CropQuality Quality => currentQuality;
         public int Quantity => currentQuantity;
 
         public void Initialize(ItemData item, int quantity, bool isSelected, Action<ItemData> onSelect)
         {
+            Initialize(item, CropQuality.Normal, quantity, isSelected, (it, _) => onSelect?.Invoke(it));
+        }
+
+        public void Initialize(ItemData item, CropQuality quality, int quantity, bool isSelected, Action<ItemData, CropQuality> onSelect)
+        {
             currentItem = item;
+            currentQuality = item != null && item.IsCrop ? quality : CropQuality.Normal;
             currentQuantity = quantity;
-            onSelectCallback = onSelect;
+            onSelectCallback = null;
 
             if (button != null)
             {
                 button.onClick.RemoveAllListeners();
-                button.onClick.AddListener(() => onSelectCallback?.Invoke(currentItem));
+                button.onClick.AddListener(() => onSelect?.Invoke(currentItem, currentQuality));
             }
 
             if (iconImage != null)
@@ -45,15 +53,19 @@ namespace FarmingSystem
             }
 
             string rarityHex = ItemData.GetRarityHex(item.rarity);
+            string qualPrefix = ItemData.GetQualityBadgePrefix(currentQuality);
 
             if (nameText != null)
             {
-                nameText.text = $"<color={rarityHex}>{item.displayName}</color>";
+                nameText.text = $"<color={rarityHex}>{qualPrefix}{item.displayName}</color>";
             }
 
             if (rarityBadgeText != null)
             {
-                rarityBadgeText.text = $"<color={rarityHex}>[{item.rarity.ToString().ToUpper()}]</color>";
+                string qualTag = currentQuality == CropQuality.Normal
+                    ? $"[{item.rarity.ToString().ToUpper()}]"
+                    : $"[{ItemData.GetQualityLabel(currentQuality).ToUpper()} {item.rarity.ToString().ToUpper()}]";
+                rarityBadgeText.text = $"<color={rarityHex}>{qualTag}</color>";
             }
 
             if (countText != null)
@@ -63,7 +75,7 @@ namespace FarmingSystem
 
             if (priceText != null)
             {
-                priceText.text = $"{item.sellPrice} G ea";
+                priceText.text = $"{item.GetSellPrice(currentQuality)} G ea";
             }
 
             SetSelected(isSelected);

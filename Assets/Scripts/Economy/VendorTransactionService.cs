@@ -35,10 +35,10 @@ namespace FarmingSystem
         }
 
         /// <summary>
-        /// Executes an atomic sale of harvested crops.
+        /// Executes an atomic sale of harvested crops (supports Chapter 3 CropQuality tiers).
         /// Deducts items from PlayerInventory and credits coins to CurrencyManager in one logical transaction.
         /// </summary>
-        public static TransactionResult SellItem(PlayerInventory inventory, ItemData item, int quantity)
+        public static TransactionResult SellItem(PlayerInventory inventory, ItemData item, int quantity, CropQuality quality = CropQuality.Normal)
         {
             if (isProcessing)
             {
@@ -77,19 +77,20 @@ namespace FarmingSystem
                     return TransactionResult.Fail("Sale quantity must be at least 1.");
                 }
 
-                int owned = inventory.CountItem(item);
+                CropQuality effectiveQuality = item.IsCrop ? quality : CropQuality.Normal;
+                int owned = inventory.CountItem(item, effectiveQuality);
                 if (owned <= 0)
                 {
-                    return TransactionResult.Fail($"You do not have any {item.displayName} to sell.");
+                    return TransactionResult.Fail($"You do not have any {ItemData.GetQualityBadgePrefix(effectiveQuality)}{item.displayName} to sell.");
                 }
 
                 if (quantity > owned)
                 {
-                    return TransactionResult.Fail($"Cannot sell {quantity}x {item.displayName}. You only own {owned}.");
+                    return TransactionResult.Fail($"Cannot sell {quantity}x {ItemData.GetQualityBadgePrefix(effectiveQuality)}{item.displayName}. You only own {owned}.");
                 }
 
                 // 5. Validate Unit Price & Total Payout Calculation (Overflow Safe)
-                int unitPrice = item.sellPrice;
+                int unitPrice = item.GetSellPrice(effectiveQuality);
                 if (unitPrice <= 0)
                 {
                     return TransactionResult.Fail($"{item.displayName} has no commercial value.");
@@ -109,7 +110,7 @@ namespace FarmingSystem
                 }
 
                 // 6. Deduct item from inventory
-                bool removed = inventory.RemoveItem(item, quantity);
+                bool removed = inventory.RemoveItem(item, quantity, effectiveQuality);
                 if (!removed)
                 {
                     return TransactionResult.Fail("Failed to remove items from inventory. Transaction aborted.");
@@ -133,6 +134,7 @@ namespace FarmingSystem
                     Chapter1ProgressionManager.Instance.NotifyCropSold(item, quantity, totalPayout);
                 }
 
+                string qualPrefix = ItemData.GetQualityBadgePrefix(effectiveQuality);
                 return new TransactionResult
                 {
                     Success = true,
@@ -140,7 +142,7 @@ namespace FarmingSystem
                     QuantitySold = quantity,
                     UnitPrice = unitPrice,
                     TotalPayout = totalPayout,
-                    Message = $"Sold {quantity}x {item.displayName} for {totalPayout:N0} G!"
+                    Message = $"Sold {quantity}x {qualPrefix}{item.displayName} for {totalPayout:N0} G!"
                 };
             }
             finally

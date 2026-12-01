@@ -53,6 +53,9 @@ namespace FarmingSystem
 
             if (GetComponent<NPCWanderController>() == null)
                 gameObject.AddComponent<NPCWanderController>();
+
+            var questIndicator = GetComponent<NPCQuestIndicator>() ?? gameObject.AddComponent<NPCQuestIndicator>();
+            questIndicator.Initialize(profile);
         }
 
         private void Update()
@@ -126,6 +129,36 @@ namespace FarmingSystem
 
             if (Chapter1ProgressionManager.Instance != null)
                 Chapter1ProgressionManager.Instance.NotifyNPCTalked(profile);
+
+            // Check for active or turn-in-ready Chapter 2 NPC Quest
+            if (NPCQuestManager.Instance != null)
+            {
+                NPCQuestManager.Instance.RefreshDeliveryQuestProgress();
+                var quest = NPCQuestManager.Instance.GetQuestForNPC(profile.npcName);
+                if (quest != null && quest.status == NPCQuestStatus.ReadyToTurnIn && quest.readyDialogue != null && quest.readyDialogue.Count > 0)
+                {
+                    string actionLabel = quest.questType == NPCQuestType.DeliverCrop
+                        ? $"Deliver {quest.requiredCount} {quest.targetKeyword}"
+                        : "Complete Quest";
+                    DialogueUI.Instance.OpenDialogue(
+                        profile,
+                        DialogueCategory.GameplayInformation,
+                        quest.readyDialogue,
+                        () => NPCQuestManager.Instance.TryCompleteQuest(quest.questId),
+                        actionLabel
+                    );
+                    return;
+                }
+                else if (quest != null && quest.status == NPCQuestStatus.Active && quest.activeDialogue != null && quest.activeDialogue.Count > 0)
+                {
+                    DialogueUI.Instance.OpenDialogue(
+                        profile,
+                        DialogueCategory.GameplayInformation,
+                        quest.activeDialogue
+                    );
+                    return;
+                }
+            }
 
             System.Action storeAction = null;
             if (profile.opensMerchantShop)

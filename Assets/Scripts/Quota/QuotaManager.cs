@@ -153,10 +153,30 @@ namespace FarmingSystem
                 GardenManager.Instance.OnDayChanged += HandleDayChanged;
             }
 
-            // Ensure Chapter 1 progression & objective HUD exist in gameplay scene
+            // Ensure Chapter 1 progression, Chapter 2 progression, Weather, NPC Quests & objective HUD exist in gameplay scene
             if (Chapter1ProgressionManager.Instance == null && FindObjectOfType<Chapter1ProgressionManager>() == null)
             {
                 gameObject.AddComponent<Chapter1ProgressionManager>();
+            }
+            if (WeatherManager.Instance == null && FindObjectOfType<WeatherManager>() == null)
+            {
+                gameObject.AddComponent<WeatherManager>();
+            }
+            if (NPCQuestManager.Instance == null && FindObjectOfType<NPCQuestManager>() == null)
+            {
+                gameObject.AddComponent<NPCQuestManager>();
+            }
+            if (Chapter2ProgressionManager.Instance == null && FindObjectOfType<Chapter2ProgressionManager>() == null)
+            {
+                gameObject.AddComponent<Chapter2ProgressionManager>();
+            }
+            if (Chapter3ProgressionManager.Instance == null && FindObjectOfType<Chapter3ProgressionManager>() == null)
+            {
+                gameObject.AddComponent<Chapter3ProgressionManager>();
+            }
+            if (RaccoonRaidManager.Instance == null && FindObjectOfType<RaccoonRaidManager>() == null)
+            {
+                gameObject.AddComponent<RaccoonRaidManager>();
             }
             if (Chapter1ObjectiveHUD.Instance == null && FindObjectOfType<Chapter1ObjectiveHUD>() == null)
             {
@@ -343,8 +363,24 @@ namespace FarmingSystem
 
             if (currentQuotaIndex >= totalQuotasToWin)
             {
-                TriggerVictory();
-                return;
+                // Gate Victory behind Chapter 2 NPC Quests if Chapter 2 is active and quests are incomplete
+                if (Chapter2ProgressionManager.Instance != null &&
+                    Chapter2ProgressionManager.Instance.IsChapter2Active &&
+                    !Chapter2ProgressionManager.Instance.AreRequiredQuestsComplete)
+                {
+                    if (InventoryUI.Instance != null)
+                    {
+                        InventoryUI.Instance.ShowNotification(
+                            "Quota met! Complete all Chapter 2 Village NPC Quests to progress further and claim victory!",
+                            true
+                        );
+                    }
+                }
+                else
+                {
+                    TriggerVictory();
+                    return;
+                }
             }
 
             int day = startDay > 0 ? startDay : (GardenManager.Instance != null ? GardenManager.Instance.CurrentDay : 1);

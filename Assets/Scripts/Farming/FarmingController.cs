@@ -48,6 +48,8 @@ namespace FarmingSystem
                 (NoticeBoardUI.Instance != null && NoticeBoardUI.Instance.IsOpen) ||
                 (StorageUI.Instance != null && StorageUI.Instance.IsOpen) ||
                 (Stage6CutsceneUI.Instance != null && Stage6CutsceneUI.Instance.IsOpen) ||
+                (Chapter2IntroCutsceneUI.Instance != null && Chapter2IntroCutsceneUI.Instance.IsOpen) ||
+                (Chapter3IntroCutsceneUI.Instance != null && Chapter3IntroCutsceneUI.Instance.IsOpen) ||
                 (SleepTransitionController.Instance != null && SleepTransitionController.Instance.IsSleeping) ||
                 (UI.InGameSettingsUI.Instance != null && UI.InGameSettingsUI.Instance.IsOpen) ||
                 (QuotaManager.Instance != null && (QuotaManager.Instance.IsGameOver || QuotaManager.Instance.IsGameWon)))
